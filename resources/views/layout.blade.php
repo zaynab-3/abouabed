@@ -1,21 +1,27 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Abou Abed · Admin</title><link rel="stylesheet" href="{{ asset('menu.css') }}"></head>
-<body>
-<header><nav><a href="{{ url('/') }}"><strong>Abou Abed</strong></a>
-@auth
-<a href="{{ url('admin') }}">Dashboard</a>
-@if(in_array(auth()->user()->role,['owner','content_admin']))
-@foreach(['items','categories','branches','social-links','settings'] as $tab)
-<a href="{{ url('admin/'.$tab) }}">{{ Str::headline($tab) }}</a>
-@endforeach
-@endif
-@if(in_array(auth()->user()->role,['owner','ops_admin']))
-<a href="{{ url('admin/orders') }}">Orders</a><a href="{{ url('admin/messages') }}">Messages</a>
-@endif
-<a href="{{ url('profile') }}">Profile</a>
-<form action="{{ url('logout') }}" method="post">@csrf<button>Sign out</button></form>
-@endauth</nav></header>
-<main>
-@if(session('status'))<p role="status">{{ session('status') }}</p>@endif
-@foreach($errors->all() as $error)<p role="alert">{{ $error }}</p>@endforeach
-@yield('content')</main></body></html>
+@include('shared.head')
+@php
+$user=auth()->user();
+$catalogAccess=in_array($user->role,['owner','content_admin']);
+$inboxAccess=in_array($user->role,['owner','ops_admin']);
+$roleLabel=['owner'=>'Owner','content_admin'=>'Content admin','ops_admin'=>'Operations admin'][$user->role] ?? 'Staff';
+@endphp
+<div class="shell">
+@include('shared.sidebar')
+<div class="main-area">
+<header class="topbar">
+<div class="topbar-left"><button type="button" class="menu-toggle-btn" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">@include('shared.icon',['icon'=>'menu'])</button>
+<h1 class="page-title">@yield('title')</h1><span class="topbar-pill">{{ $roleLabel }}</span></div>
+<div class="topbar-actions">@yield('actions')</div>
+</header>
+<main class="content-wrap">
+@include('shared.feedback')
+@yield('content')
+</main>
+</div></div>
+<dialog id="confirm" class="modal-box">
+<form method="dialog" class="form-grid"><h2 class="panel-title">Delete record?</h2>
+<p></p><div class="row-actions"><button class="btn" value="cancel" autofocus>Cancel</button><button class="btn btn-danger" value="delete">Delete</button></div></form>
+</dialog>
+<dialog id="preview" class="modal-box"><div class="panel-header"><b>Public menu</b><form method="dialog"><button class="btn btn-sm">Close</button></form></div>
+<iframe title="Public menu" data-url="{{ url('/') }}"></iframe></dialog>
+</body></html>

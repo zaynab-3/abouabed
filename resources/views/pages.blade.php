@@ -1,3 +1,7 @@
-<nav>@if($rows->previousPageUrl())<a href="{{ $rows->previousPageUrl() }}">Previous</a>@endif
-{{ $rows->currentPage() }} / {{ $rows->lastPage() }}
-@if($rows->nextPageUrl())<a href="{{ $rows->nextPageUrl() }}">Next</a>@endif</nav>
+@if($rows->hasPages())
+<nav class="pagination spread">
+@if($rows->previousPageUrl())<a class="btn btn-sm" href="{{ $rows->previousPageUrl() }}">Previous</a>@endif
+<span>{{ $rows->currentPage() }} / {{ $rows->lastPage() }}</span>
+@if($rows->nextPageUrl())<a class="btn btn-sm" href="{{ $rows->nextPageUrl() }}">Next</a>@endif
+</nav>
+@endif

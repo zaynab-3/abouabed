@@ -19,6 +19,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        \Illuminate\Support\Facades\View::composer('layout', function ($view) {
+            $view->with('counts', in_array(auth()->user()?->role, ['owner','ops_admin']) ? [
+                'orders' => \App\Models\Order::whereStatus('new')->count(),
+                'messages' => \App\Models\ContactMessage::whereStatus('new')->count(),
+            ] : []);
+        });
         $invalidate = fn () => \Illuminate\Support\Facades\DB::afterCommit(
             fn () => \Illuminate\Support\Facades\Cache::forget('menu.version')
         );

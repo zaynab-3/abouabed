@@ -179,4 +179,38 @@ class MenuTest extends TestCase
         Item::first()->update(['image_path'=>'menu/test.webp']);
         $this->get('/')->assertSee('storage/menu/test.webp')->assertSee('class="photo"',false);
     }
+
+    public function test_separate_catalog_views_and_role_boundaries()
+    {
+        $this->staff();
+        $this->post('/admin/social-links', ['platform'=>'Website','url'=>'https://example.org'])->assertSessionHasNoErrors();
+        foreach (\App\Http\Controllers\AdminController::MODELS as $section => $model) {
+            $base = '/admin/'.$section;
+            $id = $model::firstOrFail()->id;
+            $this->get($base)->assertOk()->assertViewIs("admin.$section.index");
+            $this->get($base.'/new')->assertOk()->assertViewIs("admin.$section.add")
+                ->assertSee('action="'.url($base).'"',false);
+            $this->get($base.'/'.$id)->assertOk()->assertViewIs("admin.$section.edit")
+                ->assertSee('action="'.url($base.'/'.$id).'"',false);
+        }
+        $this->staff('ops_admin')->get('/admin/items/new')->assertForbidden();
+        $this->get('/admin')->assertDontSee('Add item')->assertSee('Review orders');
+        $this->staff('content_admin')->get('/admin')->assertSee('Add item')->assertDontSee('Review orders');
+        $this->get('/admin/orders')->assertForbidden();
+    }
+
+    public function test_authentication_views_and_link_crud()
+    {
+        $this->get('/login')->assertViewIs('auth.login');
+        $this->get('/forgot-password')->assertViewIs('auth.forgot-password');
+        $this->get('/reset-password/sample')->assertViewIs('auth.reset-password');
+        $this->staff()->get('/profile')->assertViewIs('profile');
+        $this->post('/admin/social-links', ['platform'=>'Site','url'=>'https://example.org'])->assertSessionHasNoErrors();
+        $id = \App\Models\SocialLink::firstOrFail()->id;
+        $path = '/admin/social-links/'.$id;
+        $this->post($path,['platform'=>'News','url'=>'https://example.org/news'])->assertSessionHasNoErrors();
+        $this->get($path)->assertSee('News');
+        $this->delete($path)->assertSessionHasNoErrors();
+        $this->get($path)->assertNotFound();
+    }
 }

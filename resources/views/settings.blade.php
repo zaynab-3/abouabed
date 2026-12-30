@@ -1,16 +1,24 @@
 @extends('layout')
+@section('title','Menu Settings')
 @section('content')
-<h1>Menu settings</h1>
-<form method="post" enctype="multipart/form-data" class="panel">@csrf
-<fieldset><legend>Ordering</legend>
-<label><input type="checkbox" name="whatsapp_enabled" value="1" @checked(old('whatsapp_enabled',$settings['whatsapp_enabled']??false))> Enable WhatsApp orders</label>
-<small>Off by default. Only locations with a saved WhatsApp number can receive orders. <a href="{{ url('admin/branches') }}">Set number in Branches</a></small></fieldset>
-@include('translations',['fields'=>['about','address']])
-<label>Email<input type="email" name="email" value="{{ old('email',$settings['email']??'') }}"></label>
-<label>Phone<input name="phone" value="{{ old('phone',$settings['phone']??'') }}"></label>
-@foreach(['logo_en','logo_ar'] as $key)
-<label>{{ Str::headline($key) }}<input type="file" name="{{ $key }}" accept=".png,.jpg,.jpeg,.webp"></label>
-@if($settings[$key]??null)<label><img src="{{ asset('storage/'.$settings[$key]) }}" alt=""><input type="checkbox" name="remove_{{ $key }}" value="1"> Remove</label>@endif
+<form class="form-grid narrow" data-editor method="post" enctype="multipart/form-data">@csrf
+<section class="panel"><div class="panel-header"><h2 class="panel-title">Ordering</h2></div><div class="panel-body form-grid">
+<label class="checkbox-row"><input type="hidden" name="whatsapp_enabled" value="0"><input type="checkbox" name="whatsapp_enabled" value="1" @checked(old('whatsapp_enabled',$settings['whatsapp_enabled']??false))> Enable WhatsApp orders</label>
+@if(!$ready)<div class="alert alert-warn">No active location has a WhatsApp number. Checkout will remain hidden.</div>@endif
+<a class="text-sm" href="{{ url('admin/branches') }}">Manage branch destinations →</a></div></section>
+<section class="panel"><div class="panel-header"><h2 class="panel-title">About Story Override</h2></div>
+<div class="panel-body form-grid"><p class="alert alert-info">Leave blank to use the original story. The headline, vision, mission and brand pillars stay unchanged.</p>
+@include('translations',['fields'=>['about']])</div></section>
+<section class="panel"><div class="panel-header"><h2 class="panel-title">Stored Business Details</h2></div>
+<div class="panel-body form-grid"><p class="alert alert-info">Public Contact is disabled. These details stay in the admin panel.</p>
+@include('translations',['fields'=>['address']])
+<div class="form-row-2">
+<label class="field"><span class="field-label">Email</span><input class="input" name="email" type="email" maxlength="200" value="{{ old('email',$settings['email']??'') }}"></label>
+<label class="field"><span class="field-label">Phone</span><input class="input" name="phone" type="tel" maxlength="40" value="{{ old('phone',$settings['phone']??'') }}"></label></div></div></section>
+<section class="panel"><div class="panel-header"><h2 class="panel-title">Brand Logos</h2></div><div class="panel-body form-grid">
+@foreach(['logo_en'=>'English logo','logo_ar'=>'Arabic logo'] as $key=>$caption)
+@include('shared.upload',['path'=>$settings[$key]??null,'limit'=>3072,'pixels'=>5000])
 @endforeach
-<button>Save</button></form>
+</div></section>
+<div class="editor-actions"><button class="btn btn-primary">Save settings</button></div></form>
 @endsection

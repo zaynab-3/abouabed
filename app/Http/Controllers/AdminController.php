@@ -26,13 +26,26 @@ class AdminController extends Controller
 
     public function dashboard()
     {
-        return view('dashboard', ['orders' => Order::count(), 'messages' => ContactMessage::count(), 'items' => Item::count(), 'branches' => Branch::count()]);
+        $activeBranches = Branch::whereActive(true)->count();
+        $available = $activeBranches || !Branch::exists();
+        $enabled = Setting::getValue('whatsapp_enabled', false);
+        $ready = Branch::whereActive(true)->whereNotNull('whatsapp')->where('whatsapp','!=','')->exists();
+        $stats = [
+            'items' => ['Total Items', Item::count(), Item::whereActive(true)->count().' active · includes inactive'],
+            'branches' => ['Branch Records', Branch::count(), $activeBranches.' active'],
+        ];
+        if (in_array(auth()->user()->role, ['owner', 'ops_admin'])) {
+            $stats['orders'] = ['Orders', Order::count(), Order::whereStatus('new')->count().' new WhatsApp drafts'];
+            $stats['messages'] = ['Messages', ContactMessage::count(), ContactMessage::whereStatus('new')->count().' unread inquiries'];
+        }
+        return view('dashboard', compact('stats','activeBranches','available','enabled','ready'));
     }
 
-    public function catalog(string $section, ?int $id = null)
+    public function catalog(string $section, ?string $id = null)
     {
         $model = self::MODELS[$section];
-        $entry = $id ? $model::findOrFail($id) : new $model;
+        $mode = $id === null ? 'index' : ($id === 'new' ? 'add' : 'edit');
+        $entry = $mode === 'edit' ? $model::findOrFail($id) : new $model;
         $query = $model::query();
         if ($section !== 'social-links') {
             $query->orderBy('sort');
@@ -40,8 +53,14 @@ class AdminController extends Controller
         if ($section === 'items') {
             $query->with('category');
         }
-
-        return view('catalog', compact('entry', 'section') + ['rows' => $query->orderBy('id')->paginate(50), 'categories' => Category::orderBy('sort')->get(), 'branches' => Branch::all()]);
+        if ($section === 'categories') {
+            $query->withCount('items');
+        }
+        $rows = $query->orderBy('id')->paginate(50);
+        $categories = $section === 'items' ? Category::orderBy('sort')->get() : collect();
+        $branches = $section === 'items' ? Branch::all() : collect();
+        $enabled = $section === 'branches' && Setting::getValue('whatsapp_enabled',false);
+        return view("admin.$section.$mode", compact('entry','section','rows','categories','branches','enabled','mode'));
     }
 
     private function translations(array $fields): array
@@ -121,7 +140,7 @@ class AdminController extends Controller
 
     public function settings()
     {
-        return view('settings', ['settings' => Setting::keyed()]);
+        return view('settings', ['settings' => Setting::keyed(), 'ready' => Branch::whereActive(true)->whereNotNull('whatsapp')->where('whatsapp','!=','')->exists()]);
     }
 
     public function saveSettings(Request $r)
@@ -152,7 +171,8 @@ class AdminController extends Controller
         $entry = $record ? $model::findOrFail($record) : null;
         $rows = $model::orderByDesc('id')->paginate(40);
 
-        return view('inbox', compact('entry', 'rows', 'box') + ['states' => self::STATES[$box]]);
+        $screen = $entry ? 'show' : 'index';
+        return view("admin.$box.$screen", compact('entry', 'rows', 'box') + ['states' => self::STATES[$box]]);
     }
 
     public function status(Request $r, string $box, int $record)
