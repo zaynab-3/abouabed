@@ -10,6 +10,11 @@ Route::get('storage/menu-version.txt', fn () => response(\App\MenuVersion::curre
     'Content-Type' => 'text/plain', 'Cache-Control' => 'no-store',
 ]));
 
+// Hosts without symlinks can serve the public image directories through Laravel.
+Route::get('storage/{folder}/{file}', \App\PublicUploads::class)
+    ->whereIn('folder', ['icons', 'menu', 'logos', 'banners'])
+    ->where('file', '[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp|svg)');
+
 foreach (['menu' => '/', 'about' => '/about'] as $name => $path) {
     Route::get($path, [MenuController::class, 'page'])->name($name);
 }

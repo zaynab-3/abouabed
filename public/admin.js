@@ -113,7 +113,8 @@
             if(draft){
                 const limit=Number(box.dataset.size);
                 image.onload=()=>{
-                    if(image.naturalWidth>limit || image.naturalHeight>limit)invalid('Maximum dimensions '+limit+' × '+limit+'.');
+                    const vector=file.accept.includes('.svg') && /\.svg$/i.test(draft.name);
+                    if(!vector && (image.naturalWidth>limit || image.naturalHeight>limit))invalid('Maximum dimensions '+limit+' × '+limit+'.');
                 };
                 image.onerror=()=>invalid('Choose a valid image.');
                 if(draft.size>Number(box.dataset.max)*1024)invalid('File exceeds '+box.dataset.max+' KB.');

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\CategorySvg;
+use App\PublicUploads;
 use App\Models\Branch;
 use App\Models\Category;
 use App\Models\ContactMessage;
@@ -89,9 +91,12 @@ class AdminController extends Controller
             $number = preg_replace('/^0(?=\d{7}$)/', '', $number);
             $r->merge(['whatsapp' => $number === '' ? null : '961'.$number]);
         }
+        $svg = $section === 'categories' && $r->hasFile('image')
+            && $r->file('image') instanceof \Illuminate\Http\UploadedFile
+            && strtolower($r->file('image')->getClientOriginalExtension()) === 'svg';
         $rules = match ($section) {
             'social-links' => ['platform' => 'required|string|max:30', 'url' => 'required|url:http,https|max:255'],
-            'categories' => ['image' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:512|dimensions:max_width=1024,max_height=1024', 'slug' => ['required', 'alpha_dash:ascii', 'max:60', Rule::unique('categories')->ignore($entry)], 'emoji' => 'nullable|string|max:8'],
+            'categories' => ['image' => $svg ? 'bail|required|file|max:512' : 'bail|nullable|image|mimes:png,jpg,jpeg,webp|max:512|dimensions:max_width=1024,max_height=1024', 'slug' => ['required', 'alpha_dash:ascii', 'max:60', Rule::unique('categories')->ignore($entry)], 'emoji' => 'nullable|string|max:8'],
             'branches' => ['phone' => 'nullable|string|max:40', 'whatsapp' => 'nullable|regex:/^961[1-9][0-9]{6,7}$/', 'map' => 'nullable|url:http,https|max:255'] + $this->translations(['address']),
             'items' => ['category_id' => 'required|integer|exists:categories,id', 'price' => 'required|decimal:0,2|min:0|max:99999', 'calories' => 'nullable|integer|min:0|max:99999', 'image' => self::IMAGE, 'hidden' => 'sometimes|array', 'hidden.*' => 'integer|distinct|exists:branches,id'] + $this->translations(['description'])
         };
@@ -114,7 +119,16 @@ class AdminController extends Controller
                 $data['image_path'] = null;
             }
             if ($r->hasFile('image')) {
-                $data['image_path'] = $r->file('image')->store($section === 'categories' ? 'icons' : 'menu', 'public');
+                if ($svg) {
+                    $drawing = CategorySvg::clean($r->file('image')->get());
+                    $path = 'icons/'.bin2hex(random_bytes(20)).'.svg';
+                    abort_unless(Storage::disk('public')->put($path, $drawing), 500);
+                } else {
+                    $path = $r->file('image')->store($section === 'categories' ? 'icons' : 'menu', 'public');
+                    abort_unless($path, 500);
+                }
+                $data['image_path'] = $path;
+                PublicUploads::linkIfMissing();
             }
         }
         $hidden = $data['hidden'] ?? [];
@@ -171,6 +185,7 @@ class AdminController extends Controller
                 $folder = str_starts_with($key, 'banner_') ? 'banners' : 'logos';
                 $fields[$key] = $r->file($key)->store($folder, 'public');
                 abort_unless($fields[$key], 500);
+                PublicUploads::linkIfMissing();
             } elseif ($r->boolean('remove_'.$key)) {
                 $fields[$key] = null;
             } else {

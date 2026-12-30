@@ -266,4 +266,39 @@ class MenuTest extends TestCase
         $this->assertNotSame($version, \App\MenuVersion::current());
         $this->get('/')->assertDontSee($path);
     }
+
+    public function test_vector_category_upload_is_scoped_and_survives_without_a_storage_link()
+    {
+        $this->staff();
+        $cat = \App\Models\Category::first();
+        $url = '/admin/categories/'.$cat->id;
+        $input = ['slug'=>$cat->slug,'name'=>$cat->name,'sort'=>1,'active'=>1];
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2048 2048"><style>.a{fill:#ac5522}</style><path class="a" d="M0 0h50v50z"/></svg>';
+        $file = fn ($xml) => \Illuminate\Http\UploadedFile::fake()->createWithContent('art.SVG', $xml);
+        $this->get($url)->assertSee('image/svg+xml,.svg', false);
+        $this->get('/admin/items')->assertDontSee('image/svg+xml,.svg', false);
+        $this->post($url, $input + ['image'=>$file($svg)])->assertSessionHasNoErrors();
+        $path = $cat->refresh()->image_path;
+        $this->assertMatchesRegularExpression('~^icons/[a-f0-9]{40}\.svg$~', $path);
+        $this->get('/storage/'.$path)->assertOk()->assertHeader('Content-Type', 'image/svg+xml');
+        $this->get('/')->assertSee('storage/'.$path);
+        $disk = \Illuminate\Support\Facades\Storage::disk('public');
+        $this->assertStringContainsString('fill:#ac5522', $disk->get($path));
+        foreach (['<svg><script/></svg>', '<svg onload="x"/>','<svg><foreignObject/></svg>',
+            '<svg><use href="https://example.com"/></svg>', '<svg><path fill="url(https://example.com)"/></svg>',
+            '<!DOCTYPE svg [<!ENTITY x "ok">]><svg/>', '<html/>', 'invalid', str_repeat('x', 524289)] as $bad) {
+            $this->post($url, $input + ['image'=>$file($bad)])->assertSessionHasErrors('image');
+            $this->assertSame($path, $cat->refresh()->image_path);
+        }
+        $this->post('/admin/settings', ['banner_1'=>$file($svg)])->assertSessionHasErrors('banner_1');
+        $this->post($url, $input + ['remove_image'=>1])->assertSessionHasNoErrors();
+        $this->get('/storage/'.$path)->assertNotFound();
+        foreach (['menu','icons','banners','logos'] as $folder) {
+            $disk->put($folder.'/demo.webp', file_get_contents(public_path('brand/mark.webp')));
+            $this->get('/storage/'.$folder.'/demo.webp')->assertOk()->assertHeader('Content-Type','image/webp');
+        }
+        $this->get('/storage/logs/demo.webp')->assertForbidden();
+        $this->get('/storage/menu/demo.svg')->assertNotFound();
+        $this->get('/storage/menu/demo.php')->assertForbidden();
+    }
 }
