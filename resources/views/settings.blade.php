@@ -23,5 +23,13 @@
 <div class="form-row-2">
 <label class="field"><span class="field-label">Email</span><input class="input" name="email" type="email" maxlength="200" value="{{ old('email',$settings['email']??'') }}"></label>
 <label class="field"><span class="field-label">Phone</span><input class="input" name="phone" type="tel" maxlength="40" value="{{ old('phone',$settings['phone']??'') }}"></label></div></div></section></div>
+<section class="panel" style="grid-column:1/-1">
+<div class="panel-header"><h2 class="panel-title">Menu banners</h2></div>
+<div class="panel-body form-grid">
+<p class="field-help">Shown above the categories in both languages. Use wide images. Empty slots stay hidden.</p>
+@foreach([1,2,3] as $slot)
+@include('shared.upload',['key'=>'banner_'.$slot,'caption'=>'Banner '.$slot,'path'=>$settings['banner_'.$slot]??null,'limit'=>3072,'pixels'=>5000])
+@endforeach
+</div></section>
 </form>
 @endsection

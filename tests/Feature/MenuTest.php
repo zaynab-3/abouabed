@@ -19,6 +19,7 @@ class MenuTest extends TestCase
 
     protected function beforeRefreshingDatabase()
     {
+        \Illuminate\Support\Facades\Storage::fake('public');
         if (config('database.default') !== 'mariadb' || config('database.connections.mariadb.database') !== 'abouabed_test' || config('database.connections.mariadb.url')) {
             throw new \RuntimeException('Use the isolated test database.');
         }
@@ -226,5 +227,23 @@ class MenuTest extends TestCase
             'active' => 1, 'sort' => $item->sort, 'price' => '8.50',
         ])->assertRedirect('/admin/items?page=3');
         $this->delete('/admin/items/'.$item->id, ['return_page' => 3])->assertRedirect('/admin/items?page=3');
+    }
+
+    public function test_banner_upload_and_removal_publish_new_menu_versions()
+    {
+        $this->staff();
+        $disk = \Illuminate\Support\Facades\Storage::fake('public');
+        $this->assertSame('initial', \App\MenuVersion::current());
+        $file = \Illuminate\Http\UploadedFile::fake()->createWithContent('promo.webp', file_get_contents(public_path('brand/mark.webp')));
+        $this->post('/admin/settings', ['banner_1' => $file])->assertSessionHasNoErrors();
+        $path = \App\Models\Setting::getValue('banner_1');
+        $disk->assertExists($path);
+        $version = \App\MenuVersion::current();
+        $this->assertNotSame('initial', $version);
+        $this->get('/storage/menu-version.txt')->assertContent($version);
+        $this->get('/?lang=ar')->assertSee($path);
+        $this->post('/admin/settings', ['remove_banner_1' => 1])->assertSessionHasNoErrors();
+        $this->assertNotSame($version, \App\MenuVersion::current());
+        $this->get('/')->assertDontSee($path);
     }
 }

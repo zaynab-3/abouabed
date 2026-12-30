@@ -26,7 +26,7 @@ class AppServiceProvider extends ServiceProvider
             ] : []);
         });
         $invalidate = fn () => \Illuminate\Support\Facades\DB::afterCommit(
-            fn () => \Illuminate\Support\Facades\Cache::forget('menu.version')
+            fn () => \App\MenuVersion::publish()
         );
         foreach ([\App\Models\Branch::class, \App\Models\Category::class, \App\Models\Item::class,
             \App\Models\Setting::class, \App\Models\SocialLink::class] as $model) {

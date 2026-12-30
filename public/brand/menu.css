@@ -172,3 +172,5 @@ dialog::backdrop{background:#2c2a2566;backdrop-filter:blur(2px)}
  .story{padding:28px 32px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+.menu-banners{width:min(100%,760px);margin:auto;padding-inline:16px}
+.menu-banners img{display:block;width:100%;height:auto;border-radius:12px;margin-bottom:12px}

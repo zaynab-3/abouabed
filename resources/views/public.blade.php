@@ -13,8 +13,8 @@ $brand=$lang==='ar'?'أبو عبد البيروتي':'Abou Abed';
     href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Readex+Pro:wght@300;400;500;600&display=swap"
     rel="stylesheet"
   />
-<link rel="stylesheet" href="{{ asset('brand/menu.css').'?v=4' }}"></head>
-<body id="top">
+<link rel="stylesheet" href="{{ asset('brand/menu.css').'?v=5' }}"></head>
+<body id="top" data-version="{{ $version }}" data-version-url="{{ url('storage/menu-version.txt') }}" data-page-revision="{{ $revision }}">
 <div class="heritage-ribbon" aria-hidden="true"></div>
 <header>
 @if($page==='menu')
@@ -52,6 +52,11 @@ $brand=$lang==='ar'?'أبو عبد البيروتي':'Abou Abed';
 @endif
 <div id="catalog" data-ordering="{{ (int)$ordering }}" data-revision="{{ $revision }}" data-branch="{{ $branch?->id }}">
 @if($ordering)<input type="hidden" name="branch" value="{{ $branch->id }}">@endif
+<div class="menu-banners">
+@foreach(['banner_1','banner_2','banner_3'] as $key)
+@if(!empty($settings[$key]))<img src="{{ asset('storage/'.$settings[$key]) }}" alt="{{ $brand }}">@endif
+@endforeach
+</div>
 <nav class="chips" aria-label="{{ __('Menu') }}"><div class="rail">@foreach($categories as $cat) @if($cat->items->count())<a href="#c{{ $cat->id }}">@include('category-icon'){{ $label($cat->name) }}</a>@endif @endforeach</div></nav>
 <div class="columns">
 @forelse($categories->filter(fn($c)=>$c->items->count()) as $cat)
@@ -80,7 +85,7 @@ $brand=$lang==='ar'?'أبو عبد البيروتي':'Abou Abed';
 <button type="button" id="clear">{{ __('Clear') }}</button><button type="submit" data-review="{{ __('Review order') }}" data-order="{{ __('Order via WhatsApp') }}">{{ __('Order via WhatsApp') }}</button></aside>
 </form>
 @else</div>@endif
-<script defer src="{{ asset('menu.js').'?v=4' }}"></script>
+
 <dialog id="heritage" aria-labelledby="story-heading">
 <div class="grip"><b>{{ __('heritage.aboutEyebrow') }}</b>
 <button type="button" aria-label="{{ $lang==='ar'?'إغلاق':'Close' }}">×</button></div>
@@ -106,4 +111,4 @@ $brand=$lang==='ar'?'أبو عبد البيروتي':'Abou Abed';
       </p>
 @foreach($social as $link)<a href="{{ $link->url }}">{{ $link->platform }}</a> @endforeach
 </footer>
-</body></html>
+<script defer src="{{ asset('menu.js').'?v=5' }}"></script></body></html>

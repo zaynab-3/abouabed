@@ -7,7 +7,7 @@
    }
  },true);
  const rows = () => [...document.querySelectorAll('article[data-id]')];
- const cart = find('#cart');
+
  const money = cents => '$' + (cents / 100).toFixed(2);
  const key = () => 'abouabed.cart.' + find('#catalog').dataset.branch;
  const quantity = row => Math.max(0, Math.min(99, Math.trunc(+row.querySelector('input')?.value || 0)));
@@ -37,7 +37,9 @@
    redraw();
    const action=find('[data-review]');action.textContent=find('#changed').hidden?action.dataset.order:action.dataset.review;
  }
- if(find("#basket")){
+ function bindCart(){
+ const cart=find('#cart');
+ if(!find('#basket'))return;
  try { restore(JSON.parse(sessionStorage.getItem(key()) || '[]')); } catch { redraw(); }
 
  cart.addEventListener('click',e=>{
@@ -66,7 +68,9 @@
    }));
  };
  }
+ bindCart();
  const sheet=find('#heritage');
+ if(sheet){
  document.addEventListener('click',e=>{
    if(e.target.closest('[aria-controls="heritage"]') && sheet?.showModal){
      e.preventDefault();
@@ -96,6 +100,7 @@
    if(e.type==='pointerup' && drag>95)sheet.close();
    start=null; drag=0;
  };
+ }
  function indicate(){
    const links=[...document.querySelectorAll('.chips a:not([hidden])')];
    if(!links.length)return;
@@ -110,34 +115,83 @@
  }
  indicate();
  document.addEventListener('scroll',indicate,{passive:true});
- let busy=false;
+ const state=document.body.dataset;
+ let busy=false, timer, failures=0;
  async function refresh(){
-   if(busy || sheet.open || document.hidden || document.activeElement.closest('article input,select'))return;
+   if(busy || document.hidden)return;
+   clearTimeout(timer);
    busy=true;
+   const controller=new AbortController();
+   const timeout=setTimeout(()=>controller.abort(),10000);
+   const options={cache:'no-store',signal:controller.signal};
    try{
+     const check=await fetch(state.versionUrl,options);
+     const stamp=check.ok?(await check.text()).trim():'';
+     if(!/^(initial|[a-f0-9]{24})$/.test(stamp))throw Error('Invalid menu version');
+     if(stamp===state.version){failures=0;return;}
      const url=new URL(location.href);
+     const catalog=find('#catalog');
      url.searchParams.set('lang',document.documentElement.lang);
-     url.searchParams.set('branch',find('#catalog').dataset.branch);
-     const res=await fetch(url,{cache:'no-store',headers:{'X-Menu-Revision':find('#catalog').dataset.revision}});
-     if(!res.ok || res.status===204)return;
+     if(catalog)url.searchParams.set('branch',catalog.dataset.branch);
+     const res=await fetch(url,{...options,headers:{'X-Menu-Revision':state.pageRevision}});
+     if(!res.ok)throw Error('Menu unavailable');
+     if(res.status===204){
+       state.version=res.headers.get('X-Menu-Version') || stamp;
+       failures=0;
+       return;
+     }
      const doc=new DOMParser().parseFromString(await res.text(),'text/html');
-     const next=doc.querySelector('#catalog'),current=find('#catalog');
-     if(!next || sheet.open || document.activeElement.closest('article input,select'))return;
-     if(next.outerHTML!==current.outerHTML){
-       if(next.dataset.ordering!==current.dataset.ordering){location.reload();return;}
-       const items=selection(), same=next.dataset.branch===current.dataset.branch;
-       current.replaceWith(next);
-       if(find('#basket') && !same)find('#changed').hidden=false;
-       if(find('#basket')) restore(same?items:[]);
+     if(!doc.body.dataset.version || !!catalog!==!!doc.querySelector('#catalog'))return;
+     if(document.activeElement?.matches('select'))return;
+     const replace=selector=>{
+       const old=find(selector), fresh=doc.querySelector(selector);
+       if(old && fresh && old.outerHTML!==fresh.outerHTML)old.replaceWith(fresh);
+     };
+     if(catalog){
+       const anchor=scrollY>100 && rows().find(row=>row.getBoundingClientRect().bottom>75);
+       const top=anchor && anchor.getBoundingClientRect().top;
+       const next=doc.querySelector('#catalog');
+       const same=next.dataset.branch===catalog.dataset.branch;
+       const focus=document.activeElement?.closest('article[data-id]');
+       const expanded=find('#basket details')?.open;
+       const review=!find('#changed').hidden;
+       if(next.dataset.ordering!==catalog.dataset.ordering){
+         find('#cart').replaceWith(doc.querySelector('#cart'));
+         bindCart();
+       }else{
+         const items=selection();
+         catalog.replaceWith(next);
+         if(find('#basket'))restore(same?items:[]);
+       }
+       if(find('#basket') && (!same || review)){
+         find('#changed').hidden=false;
+         const action=find('[data-review]');
+         action.textContent=action.dataset.review;
+       }
+       if(expanded && find('#basket details'))find('#basket details').open=true;
+       if(focus && same)find('article[data-id="'+focus.dataset.id+'"] input')?.focus({preventScroll:true});
+       replace('#selection');
+       const row=anchor && find('article[data-id="'+anchor.dataset.id+'"]');
+       if(row)window.scrollBy({top:row.getBoundingClientRect().top-top,behavior:'instant'});
        indicate();
      }
-     sheet.querySelector('.story').replaceWith(doc.querySelector('.story'));
-     for(const selector of ['#selection','header','footer']){
-       const fresh=doc.querySelector(selector);
-       if(fresh && fresh.outerHTML!==find(selector).outerHTML)find(selector).replaceWith(fresh);
-     }
-   }catch{}finally{busy=false;}
+     const storyTop=find('.story')?.scrollTop;
+     replace('.story');
+     if(storyTop)find('.story').scrollTop=storyTop;
+     replace('header');
+     replace('footer');
+     state.version=doc.body.dataset.version;
+     state.pageRevision=doc.body.dataset.pageRevision;
+     failures=0;
+   }catch{
+     failures=Math.min(4,failures+1);
+   }finally{
+     clearTimeout(timeout);
+     busy=false;
+     if(!document.hidden)timer=setTimeout(refresh,1800*2**failures+Math.random()*400);
+   }
  }
- setInterval(refresh,30000+Math.random()*10000);
  document.addEventListener('visibilitychange',refresh);
+ window.addEventListener('online',refresh);
+ window.addEventListener('pageshow',refresh);
 })();

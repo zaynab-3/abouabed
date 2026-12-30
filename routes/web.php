@@ -5,6 +5,11 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\MenuController;
 use Illuminate\Support\Facades\Route;
 
+// Fallback before the first save or without the storage symlink.
+Route::get('storage/menu-version.txt', fn () => response(\App\MenuVersion::current(), 200, [
+    'Content-Type' => 'text/plain', 'Cache-Control' => 'no-store',
+]));
+
 foreach (['menu' => '/', 'about' => '/about'] as $name => $path) {
     Route::get($path, [MenuController::class, 'page'])->name($name);
 }

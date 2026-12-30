@@ -28,7 +28,7 @@ class MenuController extends Controller
         }
         app()->setLocale($lang);
         // Share data only. Session, CSRF token and order reference stay per request.
-        $version = Cache::rememberForever('menu.version', fn () => bin2hex(random_bytes(12)));
+        $version = \App\MenuVersion::current();
         [$branches, $settings, $social, $standalone] = Cache::remember("menu.$version.base", 60, function () {
             $branches = Branch::whereActive(true)->orderBy('sort')->orderBy('id')->get();
             return [$branches, Setting::keyed(), SocialLink::all(), $branches->isEmpty() && !Branch::exists()];
@@ -49,10 +49,10 @@ class MenuController extends Controller
         $view = compact('lang', 'branches', 'branch', 'settings', 'social', 'categories', 'page', 'ordering');
         $view['revision'] = hash('sha256', json_encode($view, JSON_THROW_ON_ERROR));
         if ($r->header('X-Menu-Revision') === $view['revision']) {
-            return response()->noContent()->header('Cache-Control', 'private, no-store');
+            return response()->noContent()->header('X-Menu-Version', $version)->header('Cache-Control', 'private, no-store');
         }
 
-        return response()->view('public', $view)->header('Cache-Control', 'private, no-store');
+        return response()->view('public', $view + ['version' => $version])->header('Cache-Control', 'private, no-store');
     }
 
     public function order(Request $r)

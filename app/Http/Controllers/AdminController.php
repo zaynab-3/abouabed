@@ -157,10 +157,14 @@ class AdminController extends Controller
 
     public function saveSettings(Request $r)
     {
-        $fields = $r->validate($this->translations(['about', 'address']) + ['email' => 'nullable|email|max:200', 'phone' => 'nullable|string|max:40', 'logo_en' => self::IMAGE, 'logo_ar' => self::IMAGE]);
-        foreach (['logo_en', 'logo_ar'] as $key) {
+        $fields = $r->validate($this->translations(['about', 'address']) + ['email' => 'nullable|email|max:200', 'phone' => 'nullable|string|max:40', 'logo_en' => self::IMAGE, 'logo_ar' => self::IMAGE,
+            'banner_1' => self::IMAGE, 'banner_2' => self::IMAGE, 'banner_3' => self::IMAGE,
+        ]);
+        foreach (['logo_en', 'logo_ar', 'banner_1', 'banner_2', 'banner_3'] as $key) {
             if ($r->hasFile($key)) {
-                $fields[$key] = $r->file($key)->store('logos', 'public');
+                $folder = str_starts_with($key, 'banner_') ? 'banners' : 'logos';
+                $fields[$key] = $r->file($key)->store($folder, 'public');
+                abort_unless($fields[$key], 500);
             } elseif ($r->boolean('remove_'.$key)) {
                 $fields[$key] = null;
             } else {
