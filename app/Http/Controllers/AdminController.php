@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\CategorySvg;
-use App\PublicUploads;
 use App\Models\Branch;
 use App\Models\Category;
 use App\Models\ContactMessage;
@@ -128,7 +127,6 @@ class AdminController extends Controller
                     abort_unless($path, 500);
                 }
                 $data['image_path'] = $path;
-                PublicUploads::linkIfMissing();
             }
         }
         $hidden = $data['hidden'] ?? [];
@@ -185,7 +183,6 @@ class AdminController extends Controller
                 $folder = str_starts_with($key, 'banner_') ? 'banners' : 'logos';
                 $fields[$key] = $r->file($key)->store($folder, 'public');
                 abort_unless($fields[$key], 500);
-                PublicUploads::linkIfMissing();
             } elseif ($r->boolean('remove_'.$key)) {
                 $fields[$key] = null;
             } else {

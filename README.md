@@ -33,7 +33,6 @@ The ZIP goes one directory above the checkout. Requires Git, Composer 2 and CLI 
 ```sh
 php artisan key:generate --force
 php artisan migrate --seed --force
-php artisan storage:link
 php artisan menu:admin owner@example.com
 php artisan optimize
 ```
@@ -46,11 +45,11 @@ Use php artisan serve for local testing. For additional accounts append content_
 
 ## Live updates on shared hosting
 
-Use a writable local storage/app/public directory shared by all PHP workers and the public/storage link. Each committed menu change publishes a random version in storage/app/public/menu-version.txt. Check that /storage/menu-version.txt serves that exact value over HTTPS and exclude this URL from proxy caching. Open a customer tab, change an item in admin and verify it updates without navigation. Visible tabs check every 1.8–2.2 seconds and retry more slowly on network errors. Hidden tabs check when visible again. Up to three shared banner images can be set under Menu Settings. New categories appear once they contain an available item.
+Use a writable local storage/app/public directory shared by all PHP workers. On Hetzner leave public_html/storage absent. Laravel serves images and the version marker through the existing routes. Do not run storage:link. Each committed menu change publishes a random version in storage/app/public/menu-version.txt. Check that /storage/menu-version.txt serves that exact value over HTTPS and exclude this URL from proxy caching. Open a customer tab, change an item in admin and verify it updates without navigation. Visible tabs check every 1.8–2.2 seconds and retry more slowly on network errors. Hidden tabs check when visible again. Up to three shared banner images can be set under Menu Settings. New categories appear once they contain an available item.
 
 ## Subsequent releases
 
-Back up the database, .env and storage/app/public. Extract into a new private release directory, preserve the existing .env and uploads, and restore the storage link. Run php artisan migrate --force and php artisan optimize, then switch the site document root to the new public directory. Never regenerate APP_KEY or reseed on routine updates. Keep the previous release and database backup for rollback.
+Back up the database, .env and storage/app/public. Extract into a new private release directory, preserve the existing .env and uploads, and keep the Laravel storage routes accessible. Run php artisan migrate --force and php artisan optimize, then switch the site document root to the new public directory. Never regenerate APP_KEY or reseed on routine updates. Keep the previous release and database backup for rollback.
 
 ## Tests
 

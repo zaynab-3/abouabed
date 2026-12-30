@@ -6,18 +6,6 @@ use Illuminate\Support\Facades\Storage;
 
 final class PublicUploads
 {
-    // Called on an authenticated upload. Leave existing directories and links untouched.
-    public static function linkIfMissing(): void
-    {
-        $target = storage_path('app/public');
-        $link = public_path('storage');
-        if (app()->runningUnitTests() || !function_exists('symlink') || is_link($link)
-            || file_exists($link) || !is_dir($target) || !is_writable(public_path())) {
-            return;
-        }
-        @symlink($target, $link);
-    }
-
     public function __invoke(string $folder, string $file)
     {
         $types = ['jpg'=>'image/jpeg', 'jpeg'=>'image/jpeg', 'png'=>'image/png', 'webp'=>'image/webp', 'svg'=>'image/svg+xml'];
