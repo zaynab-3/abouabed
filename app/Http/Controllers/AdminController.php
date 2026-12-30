@@ -22,7 +22,7 @@ class AdminController extends Controller
 
     const STATES = ['orders' => ['new', 'confirmed', 'preparing', 'completed', 'cancelled'], 'messages' => ['new', 'read', 'resolved']];
 
-    private const PAGE_SIZE = 10;
+    private const PAGE_SIZE = 6;
 
     const IMAGE = 'nullable|image|mimes:png,jpg,jpeg,webp|max:3072|dimensions:max_width=5000,max_height=5000';
 
@@ -99,6 +99,12 @@ class AdminController extends Controller
             $rules += ['sort' => 'required|integer|min:0|max:999999', 'active' => 'required|boolean'] + $this->translations(['name']);
         }
         $data = $r->validate($rules);
+        // An editor must not erase translations hidden by the language configuration.
+        foreach (['name', 'description', 'address'] as $field) {
+            if (isset($data[$field])) {
+                $data[$field] += array_diff_key($entry->$field ?? [], config('menu.languages'));
+            }
+        }
         $oldImage = $entry->image_path;
         if ($section === 'items') {
             $data['price_cents'] = (int) round($data['price'] * 100);
@@ -174,6 +180,9 @@ class AdminController extends Controller
         $fields['whatsapp_enabled'] = $r->boolean('whatsapp_enabled');
         DB::transaction(function () use ($fields) {
             foreach ($fields as $key => $value) {
+                if (in_array($key, ['about', 'address'], true)) {
+                    $value += array_diff_key(Setting::getValue($key) ?? [], config('menu.languages'));
+                }
                 Setting::upsertKey($key, $value);
             }
         });

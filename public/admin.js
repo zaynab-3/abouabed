@@ -32,6 +32,27 @@
     });
     let dirty=false;
     const editor=get('[data-editor]');
+    const sections=editor?.querySelector('.editor-sections');
+    if(sections){
+        const buttons=[...sections.querySelectorAll('button')];
+        const body=editor.querySelector('.panel-body');
+        function showSection(id){
+            for(const button of buttons){
+                const panel=document.getElementById(button.getAttribute('aria-controls'));
+                button.setAttribute('aria-pressed',String(panel.id===id));
+                panel.hidden=panel.id!==id;
+            }
+            body.scrollTo({top:0,behavior:'instant'});
+        }
+        sections.hidden=false;
+        buttons.forEach(button=>button.onclick=()=>showSection(button.getAttribute('aria-controls')));
+        showSection(sections.dataset.initial);
+        editor.addEventListener('invalid',event=>{
+            if(event.target!==editor.querySelector(':invalid'))return;
+            const group=event.target.closest('#editor-details,#editor-display');
+            if(group?.hidden)showSection(group.id);
+        },true);
+    }
     editor?.addEventListener('input',()=>dirty=true);
     editor?.addEventListener('submit',()=>dirty=false);
     window.addEventListener('beforeunload',e=>{

@@ -1,5 +1,5 @@
 @foreach($fields as $field)
-<div class="form-row-2">
+<div class="form-row-2 translations">
 @foreach(config('menu.languages') as $lang=>$text)
 @php($value=old("$field.$lang",isset($entry)?($entry->$field[$lang]??''):($settings[$field][$lang]??'')))
 <label class="field"><span class="field-label">{{ ucfirst($field) }} · {{ $text }} {{ $field==='name' && $lang!=='fr'?'*':'' }}</span>

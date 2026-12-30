@@ -12,8 +12,8 @@
     rel="stylesheet"
   />
 
-  <link rel="stylesheet" href="{{ asset('admin.css').'?v=2' }}">
-<script defer src="{{ asset('admin.js').'?v=2' }}"></script>
+  <link rel="stylesheet" href="{{ asset('admin.css').'?v=3' }}">
+<script defer src="{{ asset('admin.js').'?v=3' }}"></script>
 </head>
 <body>
   <!-- Ambient Layered Canvas (Behind Frosted Glass) -->

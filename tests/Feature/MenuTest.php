@@ -215,11 +215,31 @@ class MenuTest extends TestCase
         $this->get($path)->assertNotFound();
     }
 
+    public function test_french_fields_follow_configuration_and_hidden_translations_survive_edits()
+    {
+        $this->staff();
+        $item = Item::first();
+        $item->update(['name' => $item->name + ['fr' => 'Exemple']]);
+        $paths = ['items' => 'description', 'categories' => 'name', 'branches' => 'address', 'settings' => 'about'];
+        foreach ($paths as $path => $field) {
+            $this->get('/admin/'.$path)->assertOk()->assertDontSee($field.'[fr]', false);
+        }
+        $this->post('/admin/items/'.$item->id, [
+            'name' => ['en' => 'Updated', 'ar' => 'جديد'], 'category_id' => $item->category_id,
+            'active' => 1, 'sort' => 1, 'price' => '8.50',
+        ])->assertSessionHasNoErrors();
+        $this->assertSame('Exemple', $item->fresh()->name['fr']);
+        config(['menu.languages.fr' => 'Français']);
+        foreach ($paths as $path => $field) {
+            $this->get('/admin/'.$path)->assertOk()->assertSeeInOrder([$field.'[en]', $field.'[ar]', $field.'[fr]'], false);
+        }
+    }
+
     public function test_catalog_pagination_and_return_page()
     {
         $this->staff();
         $rows = $this->get('/admin/items?page=3')->assertOk()->viewData('rows');
-        $this->assertSame(3, $rows->lastPage());
+        $this->assertSame(5, $rows->lastPage());
         $this->assertCount(6, $rows->items());
         $item = $rows->first();
         $this->post('/admin/items/'.$item->id, [

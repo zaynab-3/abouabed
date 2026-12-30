@@ -9,14 +9,14 @@
 <div class="workspace-split catalog">
 <div class="panel {{ $mode==='index'?'':'hide-mobile' }}">
 @if($rows->count())
-<div class="table-wrap"><table class="data-table responsive"><thead><tr><th>Item</th><th>Category</th><th>Price</th><th>Sort</th><th>Status</th><th>Actions</th></tr></thead>
+<div class="table-wrap"><table class="data-table responsive items-table"><thead><tr><th>Item</th><th>Category</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead>
 <tbody>
 @foreach($rows as $row)
 <tr class="{{ $entry->is($row)?'is-selected':'' }}">
 <td><div class="record"><div class="item-thumb"><img loading="lazy" alt="" src="{{ $row->image_path?asset('storage/'.$row->image_path):asset('brand/mark.webp') }}" @if(!$row->image_path) style="object-fit:contain" @endif></div><div>@php($parts=explode(' — ', $row->name['en'], 2))
 <b>{{ $parts[0] }}</b>@isset($parts[1])<span class="bread-tag">{{ $parts[1] }}</span>@endisset<div class="ar muted text-xs">{{ $row->name['ar'] }}</div></div></div></td>
-<td>{{ $row->category->name['en'] }}</td><td class="amount">${{ number_format($row->price_cents/100,2) }}</td>
-<td>{{ $row->sort }}</td><td><span class="badge {{ $row->active?'badge-active':'badge-inactive' }}">{{ $row->active?'Active':'Inactive' }}</span></td>
+<td>{{ $row->category->name['en'] }}<div class="muted text-xs">Sort {{ $row->sort }}</div></td><td class="amount">${{ number_format($row->price_cents/100,2) }}</td>
+<td><span class="badge {{ $row->active?'badge-active':'badge-inactive' }}">{{ $row->active?'Active':'Inactive' }}</span></td>
 <td>@include('shared.actions')</td>
 </tr>
 @endforeach
