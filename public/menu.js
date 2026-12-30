@@ -66,16 +66,53 @@
    }));
  };
  }
+ const sheet=find('#heritage');
+ document.addEventListener('click',e=>{
+   if(e.target.closest('[aria-controls="heritage"]') && sheet?.showModal){
+     e.preventDefault();
+     sheet.showModal();
+     sheet.querySelector('.story').scrollTop=0;
+   }
+ });
+ sheet.querySelector('button').onclick=()=>sheet.close();
+ sheet.onclick=e=>{if(e.target===sheet && e.clientY<sheet.getBoundingClientRect().top)sheet.close();};
+ const grip=sheet.querySelector('.grip');
+ let start=null, drag=0;
+ grip.onpointerdown=e=>{
+   if(e.target.closest('button'))return;
+   grip.setPointerCapture(e.pointerId);
+   start=e.clientY;
+   sheet.style.transition='none';
+ };
+ grip.onpointermove=e=>{
+   if(start===null)return;
+   drag=Math.max(0,e.clientY-start);
+   sheet.style.transform='translateY('+drag+'px)';
+ };
+ grip.onpointerup=grip.onpointercancel=e=>{
+   if(start===null)return;
+   sheet.style.transition='';
+   sheet.style.transform='';
+   if(e.type==='pointerup' && drag>95)sheet.close();
+   start=null; drag=0;
+ };
  function indicate(){
    const links=[...document.querySelectorAll('.chips a:not([hidden])')];
-   const active=links.filter(a=>find(a.hash).getBoundingClientRect().top<=86).pop() || links[0];
-   for(const a of links) a.toggleAttribute('aria-current',a===active);
+   if(!links.length)return;
+   const end=scrollY>0 && scrollY+innerHeight>=document.documentElement.scrollHeight-16;
+   const active=end?links.at(-1):links.filter(a=>find(a.hash).getBoundingClientRect().top<=115).pop() || links[0];
+   if(active.hasAttribute('aria-current'))return;
+   links.forEach(a=>a.removeAttribute('aria-current'));
+   active.setAttribute('aria-current','location');
+   const rail=active.parentElement;
+   const delta=active.getBoundingClientRect().left-rail.getBoundingClientRect().left+(active.offsetWidth-rail.clientWidth)/2;
+   rail.scrollBy({left:delta,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
  }
  indicate();
  document.addEventListener('scroll',indicate,{passive:true});
  let busy=false;
  async function refresh(){
-   if(busy || document.hidden || document.activeElement.closest('article input,select'))return;
+   if(busy || sheet.open || document.hidden || document.activeElement.closest('article input,select'))return;
    busy=true;
    try{
      const url=new URL(location.href);
@@ -85,7 +122,7 @@
      if(!res.ok || res.status===204)return;
      const doc=new DOMParser().parseFromString(await res.text(),'text/html');
      const next=doc.querySelector('#catalog'),current=find('#catalog');
-     if(!next || document.activeElement.closest('article input,select'))return;
+     if(!next || sheet.open || document.activeElement.closest('article input,select'))return;
      if(next.outerHTML!==current.outerHTML){
        if(next.dataset.ordering!==current.dataset.ordering){location.reload();return;}
        const items=selection(), same=next.dataset.branch===current.dataset.branch;
@@ -94,6 +131,7 @@
        if(find('#basket')) restore(same?items:[]);
        indicate();
      }
+     sheet.querySelector('.story').replaceWith(doc.querySelector('.story'));
      for(const selector of ['#selection','header','footer']){
        const fresh=doc.querySelector(selector);
        if(fresh && fresh.outerHTML!==find(selector).outerHTML)find(selector).replaceWith(fresh);
