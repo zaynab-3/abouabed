@@ -1,0 +1,155 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Branch;
+use App\Models\Category;
+use App\Models\ContactMessage;
+use App\Models\Item;
+use App\Models\Order;
+use App\Models\Setting;
+use App\Models\SocialLink;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+
+class AdminController extends Controller
+{
+    const MODELS = ['items' => Item::class, 'categories' => Category::class, 'branches' => Branch::class, 'social-links' => SocialLink::class];
+
+    const BOXES = ['orders' => Order::class, 'messages' => ContactMessage::class];
+
+    const STATES = ['orders' => ['new', 'confirmed', 'preparing', 'completed', 'cancelled'], 'messages' => ['new', 'read', 'resolved']];
+
+    const IMAGE = 'nullable|image|mimes:png,jpg,jpeg,webp|max:3072|dimensions:max_width=5000,max_height=5000';
+
+    public function dashboard()
+    {
+        return view('dashboard', ['orders' => Order::count(), 'messages' => ContactMessage::count(), 'items' => Item::count(), 'branches' => Branch::count()]);
+    }
+
+    public function catalog(string $section, ?int $id = null)
+    {
+        $model = self::MODELS[$section];
+        $entry = $id ? $model::findOrFail($id) : new $model;
+        $query = $model::query();
+        if ($section !== 'social-links') {
+            $query->orderBy('sort');
+        }
+        if ($section === 'items') {
+            $query->with('category');
+        }
+
+        return view('catalog', compact('entry', 'section') + ['rows' => $query->orderBy('id')->paginate(50), 'categories' => Category::orderBy('sort')->get(), 'branches' => Branch::all()]);
+    }
+
+    private function translations(array $fields): array
+    {
+        $rules = [];
+        foreach ($fields as $field) {
+            $rules[$field] = ['array:'.implode(',', array_keys(config('menu.languages')))];
+            foreach (config('menu.languages') as $lang => $label) {
+                $required = $field === 'name' && $lang !== 'fr';
+                $rules["$field.$lang"] = ($required ? 'required' : 'nullable').'|string|max:'.($field === 'name' ? 140 : 4000);
+            }
+        }
+
+        return $rules;
+    }
+
+    public function save(Request $r, string $section, ?int $id = null)
+    {
+        $model = self::MODELS[$section];
+        $entry = $id ? $model::findOrFail($id) : new $model;
+        $rules = match ($section) {
+            'social-links' => ['platform' => 'required|string|max:30', 'url' => 'required|url:http,https|max:255'],
+            'categories' => ['slug' => ['required', 'alpha_dash:ascii', 'max:60', Rule::unique('categories')->ignore($entry)], 'emoji' => 'nullable|string|max:8'],
+            'branches' => ['phone' => 'nullable|string|max:40', 'whatsapp' => 'nullable|regex:/^[1-9][0-9]{7,14}$/', 'map' => 'nullable|url:http,https|max:255'] + $this->translations(['address']),
+            'items' => ['category_id' => 'required|integer|exists:categories,id', 'price' => 'required|decimal:0,2|min:0|max:99999', 'calories' => 'nullable|integer|min:0|max:99999', 'image' => self::IMAGE, 'hidden' => 'sometimes|array', 'hidden.*' => 'integer|distinct|exists:branches,id'] + $this->translations(['description'])
+        };
+        if ($section !== 'social-links') {
+            $rules += ['sort' => 'required|integer|min:0|max:999999', 'active' => 'required|boolean'] + $this->translations(['name']);
+        }
+        $data = $r->validate($rules);
+        $oldImage = $entry->image_path;
+        if ($section === 'items') {
+            $data['price_cents'] = (int) round($data['price'] * 100);
+            if ($r->boolean('remove_image')) {
+                $data['image_path'] = null;
+            }
+            if ($r->hasFile('image')) {
+                $data['image_path'] = $r->file('image')->store('menu', 'public');
+            }
+        }
+        $hidden = $data['hidden'] ?? [];
+        unset($data['hidden'],$data['price'],$data['image']);
+        DB::transaction(function () use ($entry, $data, $hidden) {
+            $entry->fill($data)->save();
+            if ($entry instanceof Item) {
+                $entry->hiddenAt()->sync($hidden);
+            }
+        });
+        if ($oldImage && $entry->image_path !== $oldImage) {
+            Storage::disk('public')->delete($oldImage);
+        }
+
+        return redirect("admin/$section")->with('status', 'Saved');
+    }
+
+    public function delete(string $section, int $id)
+    {
+        $entry = self::MODELS[$section]::findOrFail($id);
+        if (($entry instanceof Category && $entry->items()->exists()) || ($entry instanceof Branch && (Order::whereBranchId($id)->exists() || Branch::count() === 1))) {
+            return back()->withErrors(['entry' => 'This record is in use. Disable it or move its items first.']);
+        }
+        $entry->delete();
+        if ($entry->image_path) {
+            Storage::disk('public')->delete($entry->image_path);
+        }
+
+        return redirect("admin/$section")->with('status', 'Deleted');
+    }
+
+    public function settings()
+    {
+        return view('settings', ['settings' => Setting::keyed()]);
+    }
+
+    public function saveSettings(Request $r)
+    {
+        $fields = $r->validate($this->translations(['about', 'address']) + ['email' => 'nullable|email|max:200', 'phone' => 'nullable|string|max:40', 'logo_en' => self::IMAGE, 'logo_ar' => self::IMAGE]);
+        foreach (['logo_en', 'logo_ar'] as $key) {
+            if ($r->hasFile($key)) {
+                $fields[$key] = $r->file($key)->store('logos', 'public');
+            } elseif ($r->boolean('remove_'.$key)) {
+                $fields[$key] = null;
+            } else {
+                unset($fields[$key]);
+            }
+        }
+        DB::transaction(function () use ($fields) {
+            foreach ($fields as $key => $value) {
+                Setting::upsertKey($key, $value);
+            }
+        });
+
+        return back()->with('status', 'Saved');
+    }
+
+    public function inbox(string $box, ?int $record = null)
+    {
+        $model = self::BOXES[$box];
+        $entry = $record ? $model::findOrFail($record) : null;
+        $rows = $model::orderByDesc('id')->paginate(40);
+
+        return view('inbox', compact('entry', 'rows', 'box') + ['states' => self::STATES[$box]]);
+    }
+
+    public function status(Request $r, string $box, int $record)
+    {
+        self::BOXES[$box]::findOrFail($record)->update($r->validate(['status' => ['required', Rule::in(self::STATES[$box])]]));
+
+        return back()->with('status', 'Updated');
+    }
+}
