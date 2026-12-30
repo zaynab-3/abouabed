@@ -1,7 +1,9 @@
 @extends('layout')
 @section('title','Categories')
 @section('actions')
-<a class="btn btn-primary btn-sm" href="{{ url('admin/categories/new') }}">@include('shared.icon',['icon'=>'plus']) Add category</a>
+@if($mode==='index')
+<a class="btn btn-primary btn-sm mobile-add" href="{{ url('admin/categories/new').'?page='.$rows->currentPage() }}">@include('shared.icon',['icon'=>'plus']) Add category</a>
+@endif
 @endsection
 @section('content')
 <div class="workspace-split catalog">

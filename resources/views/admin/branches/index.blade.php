@@ -1,7 +1,9 @@
 @extends('layout')
 @section('title','Branches')
 @section('actions')
-<a class="btn btn-primary btn-sm" href="{{ url('admin/branches/new') }}">@include('shared.icon',['icon'=>'plus']) Add branch</a>
+@if($mode==='index')
+<a class="btn btn-primary btn-sm mobile-add" href="{{ url('admin/branches/new').'?page='.$rows->currentPage() }}">@include('shared.icon',['icon'=>'plus']) Add branch</a>
+@endif
 @endsection
 @section('content')
 <div class="workspace-split catalog">

@@ -22,6 +22,8 @@ class AdminController extends Controller
 
     const STATES = ['orders' => ['new', 'confirmed', 'preparing', 'completed', 'cancelled'], 'messages' => ['new', 'read', 'resolved']];
 
+    private const PAGE_SIZE = 10;
+
     const IMAGE = 'nullable|image|mimes:png,jpg,jpeg,webp|max:3072|dimensions:max_width=5000,max_height=5000';
 
     public function dashboard()
@@ -56,7 +58,7 @@ class AdminController extends Controller
         if ($section === 'categories') {
             $query->withCount('items');
         }
-        $rows = $query->orderBy('id')->paginate(50);
+        $rows = $query->orderBy('id')->paginate(self::PAGE_SIZE);
         $categories = $section === 'items' ? Category::orderBy('sort')->get() : collect();
         $branches = $section === 'items' ? Branch::all() : collect();
         $enabled = $section === 'branches' && Setting::getValue('whatsapp_enabled',false);
@@ -121,7 +123,17 @@ class AdminController extends Controller
             Storage::disk('public')->delete($oldImage);
         }
 
-        return redirect("admin/$section")->with('status', 'Saved');
+        return $this->returnToCatalog($section)->with('status', 'Saved');
+    }
+
+    private function returnToCatalog(string $section)
+    {
+        $page = max(1, request()->integer('return_page', 1));
+        if ($page > 1) {
+            $page = min($page, max(1, (int) ceil(self::MODELS[$section]::count() / self::PAGE_SIZE)));
+        }
+
+        return redirect("admin/$section".($page > 1 ? "?page=$page" : ''));
     }
 
     public function delete(string $section, int $id)
@@ -135,7 +147,7 @@ class AdminController extends Controller
             Storage::disk('public')->delete($entry->image_path);
         }
 
-        return redirect("admin/$section")->with('status', 'Deleted');
+        return $this->returnToCatalog($section)->with('status', 'Deleted');
     }
 
     public function settings()
@@ -169,7 +181,7 @@ class AdminController extends Controller
     {
         $model = self::BOXES[$box];
         $entry = $record ? $model::findOrFail($record) : null;
-        $rows = $model::orderByDesc('id')->paginate(40);
+        $rows = $model::orderByDesc('id')->paginate(self::PAGE_SIZE);
 
         $screen = $entry ? 'show' : 'index';
         return view("admin.$box.$screen", compact('entry', 'rows', 'box') + ['states' => self::STATES[$box]]);

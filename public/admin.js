@@ -112,6 +112,10 @@
         };
     });
     pill();
+    const selected=get('tr.is-selected');
+    if(selected && matchMedia('(min-width:901px)').matches){
+        selected.scrollIntoView({block:'nearest',behavior:'instant'});
+    }
     if(!get('[data-inbox]'))return;
     const status=get('[data-refresh-state]');
     let busy=false;
@@ -125,7 +129,11 @@
             const records=next.querySelector('[data-records]');
             if(!records)throw Error();
             if(!get('[data-records]').contains(document.activeElement)){
-                get('[data-records]').replaceWith(records);labels();
+                const current=get('[data-records]');
+                const scroll=current.querySelector('.table-wrap').scrollTop;
+                current.replaceWith(records);
+                records.querySelector('.table-wrap').scrollTo({top:scroll,behavior:'instant'});
+                labels();
                 status.textContent='Updated '+new Date().toLocaleTimeString();
             }
             for(const link of document.querySelectorAll('.nav-item')){

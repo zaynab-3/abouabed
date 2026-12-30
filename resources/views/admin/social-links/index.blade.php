@@ -1,7 +1,9 @@
 @extends('layout')
 @section('title','Social Links')
 @section('actions')
-<a class="btn btn-primary btn-sm" href="{{ url('admin/social-links/new') }}">@include('shared.icon',['icon'=>'plus']) Add link</a>
+@if($mode==='index')
+<a class="btn btn-primary btn-sm mobile-add" href="{{ url('admin/social-links/new').'?page='.$rows->currentPage() }}">@include('shared.icon',['icon'=>'plus']) Add link</a>
+@endif
 @endsection
 @section('content')
 <div class="workspace-split catalog">

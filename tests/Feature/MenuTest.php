@@ -213,4 +213,18 @@ class MenuTest extends TestCase
         $this->delete($path)->assertSessionHasNoErrors();
         $this->get($path)->assertNotFound();
     }
+
+    public function test_catalog_pagination_and_return_page()
+    {
+        $this->staff();
+        $rows = $this->get('/admin/items?page=3')->assertOk()->viewData('rows');
+        $this->assertSame(3, $rows->lastPage());
+        $this->assertCount(6, $rows->items());
+        $item = $rows->first();
+        $this->post('/admin/items/'.$item->id, [
+            'return_page' => 3, 'name' => $item->name, 'category_id' => $item->category_id,
+            'active' => 1, 'sort' => $item->sort, 'price' => '8.50',
+        ])->assertRedirect('/admin/items?page=3');
+        $this->delete('/admin/items/'.$item->id, ['return_page' => 3])->assertRedirect('/admin/items?page=3');
+    }
 }
