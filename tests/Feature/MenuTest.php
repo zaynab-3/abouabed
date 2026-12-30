@@ -163,7 +163,7 @@ class MenuTest extends TestCase
         $fields = ['slug'=>$category->slug, 'name'=>$category->name, 'sort'=>1,'active'=>1];
         $url = '/admin/categories/'.$category->id;
         $this->staff()->get($url)->assertSee('Category icon');
-        $this->get('/')->assertSee('class="placeholder"', false);
+        $this->get('/')->assertDontSee('class="placeholder"', false)->assertDontSee('class="item-photo"', false);
         $file = fn () => \Illuminate\Http\UploadedFile::fake()->createWithContent('image.webp', file_get_contents(public_path('brand/mark.webp')));
         $this->post($url,$fields+['image'=>$file()])->assertSessionHasNoErrors();
         $icon = $category->refresh()->image_path;
@@ -178,7 +178,7 @@ class MenuTest extends TestCase
         $this->get('/')->assertDontSee('storage/'.$next);
         $this->post($url,$fields+['image'=>\Illuminate\Http\UploadedFile::fake()->createWithContent('bad.png','plain text')])->assertSessionHasErrors('image');
         Item::first()->update(['image_path'=>'menu/test.webp']);
-        $this->get('/')->assertSee('storage/menu/test.webp')->assertSee('class="photo"',false);
+        $this->get('/')->assertSee('storage/menu/test.webp')->assertSee('class="photo"',false)->assertSee('aria-controls="photo-viewer"', false);
     }
 
     public function test_separate_catalog_views_and_role_boundaries()

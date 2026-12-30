@@ -1,11 +1,28 @@
 (() => {
  const find = s => document.querySelector(s);
- document.addEventListener('error',e=>{
-   if(e.target.matches?.('article img.photo')){
-     e.target.className='placeholder';
-     e.target.src=find('.home img').src;
-   }
- },true);
+ const viewer=find('#photo-viewer');
+ if(viewer){
+   const full=viewer.querySelector('img');
+   const removeBroken=img=>img.closest('.item-photo')?.remove();
+   document.addEventListener('error',e=>{
+     if(e.target.matches?.('article img.photo'))removeBroken(e.target);
+   },true);
+   document.querySelectorAll('article img.photo').forEach(img=>{
+     if(img.complete && !img.naturalWidth)removeBroken(img);
+   });
+   document.addEventListener('click',e=>{
+     const img=e.target.closest('.item-photo')?.querySelector('img');
+     if(!img)return;
+     full.src=img.currentSrc || img.src;
+     full.alt=img.alt;
+     find('#photo-title').textContent=img.alt;
+     viewer.showModal();
+   });
+   viewer.querySelector('button').onclick=()=>viewer.close();
+   viewer.onclick=e=>{if(e.target===viewer)viewer.close();};
+   viewer.onclose=()=>full.removeAttribute('src');
+   full.onerror=()=>viewer.close();
+ }
  const rows = () => [...document.querySelectorAll('article[data-id]')];
 
  const money = cents => '$' + (cents / 100).toFixed(2);
