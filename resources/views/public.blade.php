@@ -7,16 +7,22 @@ $brand=$lang==='ar'?'أبو عبد البيروتي':'Abou Abed';
 <html lang="{{ $lang }}" dir="{{ $lang==='ar'?'rtl':'ltr' }}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{ $brand }} · {{ __(ucfirst($page)) }}</title>
-<link rel="stylesheet" href="{{ asset('menu.css') }}"></head>
+<link rel="stylesheet" href="{{ asset('menu.css') }}">
+<link rel="stylesheet" href="{{ asset('brand/menu.css') }}"></head>
 <body>
 <header>
-<nav><a href="{{ route('menu') }}">@if($logo)<img src="{{ asset('storage/'.$logo) }}" alt="{{ $brand }}">@else<strong>{{ $brand }}</strong>@endif</a>
+<a class="home" href="{{ route('menu') }}"><img src="{{ $logo ? asset('storage/'.$logo) : asset('brand/mark.webp') }}" alt="{{ $brand }}"></a>
+<nav class="languages">
 @foreach(config('menu.languages') as $key=>$name)
-<a lang="{{ $key }}" href="{{ request()->fullUrlWithQuery(['lang'=>$key]) }}" @if($lang===$key) aria-current="true" @endif>{{ $name }}</a>
-@endforeach</nav>
-<nav>@foreach(['menu','about','contact'] as $link)<a href="{{ route($link,['lang'=>$lang,'branch'=>$branch?->id]) }}" @if($page===$link) aria-current="page" @endif>{{ __(ucfirst($link)) }}</a>@endforeach</nav>
+@if($key!==$lang)<a lang="{{ $key }}" href="{{ request()->fullUrlWithQuery(['lang'=>$key]) }}">{{ $name }}</a>@endif
+@endforeach
+</nav>
+@if($page==='about' || $label($settings['about']??[]))
+<a class="about" href="{{ $page==='about'?route('menu'):route('about') }}">{{ $page==='about'?__('Menu'):__('About') }}</a>
+@endif
 </header>
 <main>
+
 @if($errors->any())<p role="alert">{{ __('Please check your details') }} @if($errors->has('items')){{ $errors->first('items') }}@endif</p>@endif
 @if($page==='menu')
 <form id="selection" method="get"><input type="hidden" name="lang" value="{{ $lang }}">
@@ -25,24 +31,29 @@ $brand=$lang==='ar'?'أبو عبد البيروتي':'Abou Abed';
 @foreach($branches as $b)<option value="{{ $b->id }}" @selected($branch->is($b))>{{ $label($b->name) }}</option>@endforeach</select></label>
 <noscript><button>{{ __('Menu') }}</button></noscript>
 @endif</form>
-<input type="search" id="search" aria-label="{{ __('Search') }}" placeholder="{{ __('Search') }}">
 <p id="changed" role="alert" hidden>{{ __('Review changes before ordering') }}</p>
+@if($ordering)
 <form action="{{ url('api/order') }}" method="post" id="cart">
 @csrf
 <input type="hidden" name="reference" value="{{ Str::uuid() }}">
-<div id="catalog" data-revision="{{ $revision }}" data-branch="{{ $branch?->id }}">
-<input type="hidden" name="branch" value="{{ $branch?->id }}">
-<nav class="chips">@foreach($categories as $cat) @if($cat->items->count())<a href="#c{{ $cat->id }}">{{ $cat->emoji }} {{ $label($cat->name) }}</a>@endif @endforeach</nav>
+@else
+<div id="cart">
+@endif
+<div id="catalog" data-ordering="{{ (int)$ordering }}" data-revision="{{ $revision }}" data-branch="{{ $branch?->id }}">
+@if($ordering)<input type="hidden" name="branch" value="{{ $branch->id }}">@endif
+<nav class="chips">@foreach($categories as $cat) @if($cat->items->count())<a href="#c{{ $cat->id }}">@if($cat->image_path)<img class="icon" src="{{ asset('storage/'.$cat->image_path) }}" alt="">@elseif($cat->emoji)<span aria-hidden="true">{{ $cat->emoji }}</span> @endif{{ $label($cat->name) }}</a>@endif @endforeach</nav>
+<div class="columns">
 @forelse($categories->filter(fn($c)=>$c->items->count()) as $cat)
-<section id="c{{ $cat->id }}"><h2>{{ $cat->emoji }} {{ $label($cat->name) }}</h2>
+<section id="c{{ $cat->id }}"><h2>@if($cat->image_path)<img class="icon" src="{{ asset('storage/'.$cat->image_path) }}" alt="">@elseif($cat->emoji)<span aria-hidden="true">{{ $cat->emoji }}</span> @endif{{ $label($cat->name) }}</h2>
 @foreach($cat->items as $item)
 <article data-id="{{ $item->id }}" data-price="{{ $item->price_cents }}">
-@if($item->image_path)<img loading="lazy" src="{{ asset('storage/'.$item->image_path) }}" alt="">@endif
-<div><strong>{{ $label($item->name) }}</strong>
+<img class="{{ $item->image_path?'photo':'placeholder' }}" loading="lazy" src="{{ $item->image_path ? asset('storage/'.$item->image_path) : ($logo ? asset('storage/'.$logo) : asset('brand/mark.webp')) }}" alt="">
+@php($parts=explode(' — ', $label($item->name),2))
+<div><strong>{{ $parts[0] }}@isset($parts[1])<span class="variant"> {{ $parts[1] }}</span>@endisset</strong>
 @if($label($item->description))<small>{{ $label($item->description) }}</small>@endif
 @if($item->calories!==null)<small>{{ $item->calories }} kcal</small>@endif
-</div><bdi dir="ltr">${{ number_format($item->price_cents/100,2) }}</bdi>
-@if($branch->whatsapp)
+</div><i aria-hidden="true"></i><bdi dir="ltr">${{ number_format($item->price_cents/100,2) }}</bdi>
+@if($ordering)
 <div class="step" dir="ltr"><button type="button" data-step="-1" aria-label="− {{ $label($item->name) }}">−</button>
 <input aria-label="{{ __('Quantity') }} {{ $label($item->name) }}" type="number" value="0" min="0" max="99" inputmode="numeric">
 <button type="button" data-step="1" aria-label="+ {{ $label($item->name) }}">+</button></div>
@@ -51,32 +62,18 @@ $brand=$lang==='ar'?'أبو عبد البيروتي':'Abou Abed';
 @endforeach
 </section>
 @empty<p>{{ __('Menu unavailable') }}</p>@endforelse
-@if(!$branch?->whatsapp)<p>{{ __('Ordering unavailable') }}</p>@endif
 </div>
-<p id="empty" hidden>{{ __('No matches') }}</p>
-<aside id="basket" hidden><details><summary>{{ __('Your order') }} · <bdi id="total" dir="ltr"></bdi></summary><div id="lines"></div></details>
+
+</div>
+@if($ordering)<aside id="basket" hidden><details><summary>{{ __('Your order') }} · <bdi id="total" dir="ltr"></bdi></summary><div id="lines"></div></details>
 <button type="button" id="clear">{{ __('Clear') }}</button><button type="submit" data-review="{{ __('Review order') }}" data-order="{{ __('Order via WhatsApp') }}">{{ __('Order via WhatsApp') }}</button></aside>
 </form>
-<script defer src="{{ asset('menu.js') }}"></script>
+@else</div>@endif
+<script defer src="{{ asset('menu.js').'?v=3' }}"></script>
 @elseif($page==='about')
 <h1>{{ __('About') }}</h1><p class="copy">{{ $label($settings['about']??[]) ?: $brand }}</p>
-@else
-<h1>{{ __('Contact') }}</h1>
-<p>{{ $label($settings['address']??[]) }} <bdi>{{ $settings['phone']??'' }} {{ $settings['email']??'' }}</bdi></p>
-@foreach($branches as $b)
-<section><h2>{{ $label($b->name) }}</h2>{{ $label($b->address) }}
-@if($b->phone)<a dir="ltr" href="tel:{{ $b->phone }}">{{ $b->phone }}</a>@endif
-@if($b->map)<a href="{{ $b->map }}">{{ __('Directions') }}</a>@endif
-@if($b->whatsapp)<a href="https://wa.me/{{ $b->whatsapp }}">WhatsApp</a>@endif</section>
-@endforeach
-@if(session('sent'))<p role="status">{{ __('Message sent') }}</p>@endif
-<form method="post" action="{{ url('api/contact') }}" class="panel">@csrf
-@foreach(['name','email','phone'] as $field)
-<label>{{ __(ucfirst($field)) }}<input name="{{ $field }}" type="{{ $field==='email'?'email':'text' }}" value="{{ old($field) }}" @required($field==='name')></label>
-@endforeach
-<label>{{ __('Message') }}<textarea name="message" required maxlength="3000">{{ old('message') }}</textarea></label>
-<button>{{ __('Send') }}</button></form>
 @endif
 </main>
-<footer>@foreach($social as $link)<a href="{{ $link->url }}">{{ $link->platform }}</a> @endforeach</footer>
+<footer><img src="{{ asset('brand/person.webp') }}" loading="lazy" alt="">
+@foreach($social as $link)<a href="{{ $link->url }}">{{ $link->platform }}</a> @endforeach</footer>
 </body></html>

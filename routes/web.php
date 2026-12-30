@@ -5,11 +5,11 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\MenuController;
 use Illuminate\Support\Facades\Route;
 
-foreach (['menu' => '/', 'contact' => '/contact', 'about' => '/about'] as $name => $path) {
+foreach (['menu' => '/', 'about' => '/about'] as $name => $path) {
     Route::get($path, [MenuController::class, 'page'])->name($name);
 }
 Route::post('api/order', [MenuController::class, 'order'])->middleware('throttle:15,1');
-Route::post('api/contact', [MenuController::class, 'contact'])->middleware('throttle:5,1');
+
 Route::middleware('guest')->controller(AccountController::class)->group(function () {
     Route::view('login', 'account')->name('login');
     Route::post('login', 'login');

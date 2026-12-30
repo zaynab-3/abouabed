@@ -62,10 +62,16 @@ class AdminController extends Controller
     {
         $model = self::MODELS[$section];
         $entry = $id ? $model::findOrFail($id) : new $model;
+        if ($section === 'branches' && is_string($r->whatsapp)) {
+            $number = preg_replace('/[\s()-]/', '', $r->whatsapp);
+            $number = preg_replace('/^(?:\+961|00961|961(?=\d{7,8}$))/', '', $number);
+            $number = preg_replace('/^0(?=\d{7}$)/', '', $number);
+            $r->merge(['whatsapp' => $number === '' ? null : '961'.$number]);
+        }
         $rules = match ($section) {
             'social-links' => ['platform' => 'required|string|max:30', 'url' => 'required|url:http,https|max:255'],
-            'categories' => ['slug' => ['required', 'alpha_dash:ascii', 'max:60', Rule::unique('categories')->ignore($entry)], 'emoji' => 'nullable|string|max:8'],
-            'branches' => ['phone' => 'nullable|string|max:40', 'whatsapp' => 'nullable|regex:/^[1-9][0-9]{7,14}$/', 'map' => 'nullable|url:http,https|max:255'] + $this->translations(['address']),
+            'categories' => ['image' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:512|dimensions:max_width=1024,max_height=1024', 'slug' => ['required', 'alpha_dash:ascii', 'max:60', Rule::unique('categories')->ignore($entry)], 'emoji' => 'nullable|string|max:8'],
+            'branches' => ['phone' => 'nullable|string|max:40', 'whatsapp' => 'nullable|regex:/^961[1-9][0-9]{6,7}$/', 'map' => 'nullable|url:http,https|max:255'] + $this->translations(['address']),
             'items' => ['category_id' => 'required|integer|exists:categories,id', 'price' => 'required|decimal:0,2|min:0|max:99999', 'calories' => 'nullable|integer|min:0|max:99999', 'image' => self::IMAGE, 'hidden' => 'sometimes|array', 'hidden.*' => 'integer|distinct|exists:branches,id'] + $this->translations(['description'])
         };
         if ($section !== 'social-links') {
@@ -75,11 +81,13 @@ class AdminController extends Controller
         $oldImage = $entry->image_path;
         if ($section === 'items') {
             $data['price_cents'] = (int) round($data['price'] * 100);
+        }
+        if ($section === 'items' || $section === 'categories') {
             if ($r->boolean('remove_image')) {
                 $data['image_path'] = null;
             }
             if ($r->hasFile('image')) {
-                $data['image_path'] = $r->file('image')->store('menu', 'public');
+                $data['image_path'] = $r->file('image')->store($section === 'categories' ? 'icons' : 'menu', 'public');
             }
         }
         $hidden = $data['hidden'] ?? [];
@@ -128,6 +136,7 @@ class AdminController extends Controller
                 unset($fields[$key]);
             }
         }
+        $fields['whatsapp_enabled'] = $r->boolean('whatsapp_enabled');
         DB::transaction(function () use ($fields) {
             foreach ($fields as $key => $value) {
                 Setting::upsertKey($key, $value);

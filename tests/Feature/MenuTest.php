@@ -35,10 +35,10 @@ class MenuTest extends TestCase
     {
         $this->seed();
         $this->assertEquals([800, 700, 650, 900, 800, 900, 800, 900, 800, 700, 600, 700, 600, 500, 400, 600, 700, 600, 600, 200, 200, 200, 200, 200, 150, 50], Item::orderBy('id')->pluck('price_cents')->all());
-        $this->get('/')->assertOk()->assertSee('French Bread')->assertSee('$0.50')->assertSee('Ordering unavailable');
+        $this->get('/')->assertOk()->assertSee('French Bread')->assertSee('$0.50')->assertDontSee('Order via WhatsApp')->assertDontSee('Contact')->assertDontSee('type="search"', false);
         $this->get('/?lang=ar')->assertOk()->assertSee('dir="rtl"', false)->assertSee('روستو');
         $this->get('/about')->assertOk();
-        $this->get('/contact')->assertOk();
+        $this->get('/contact')->assertNotFound();
         $this->get('/login')->assertOk();
         $this->get('/admin')->assertRedirect('/login');
         $this->post('/register')->assertNotFound();
@@ -64,7 +64,8 @@ class MenuTest extends TestCase
 
     public function test_roles_and_inbox()
     {
-        $this->post('/api/contact', ['name' => 'Test', 'message' => 'Check me'])->assertSessionHasNoErrors();
+        $this->post('/api/contact', ['name' => 'Test', 'message' => 'Check me'])->assertNotFound();
+        ContactMessage::create(['name' => 'Test', 'message' => 'Check me']);
         $this->staff('content_admin')->get('/admin/orders')->assertForbidden();
         $this->get('/admin/messages')->assertForbidden();
         $this->staff('ops_admin')->get('/admin/items')->assertForbidden();
@@ -79,6 +80,8 @@ class MenuTest extends TestCase
         $payload = ['branch' => $branch->id, 'reference' => Str::uuid()->toString(), 'items' => [['id' => $item->id, 'price' => 800, 'qty' => 2]]];
         $this->postJson('/api/order', $payload)->assertUnprocessable();
         $branch->update(['whatsapp' => '96170111111']);
+        $this->postJson('/api/order', $payload)->assertUnprocessable();
+        \App\Models\Setting::upsertKey('whatsapp_enabled', true);
         $item->hiddenAt()->attach($branch);
         $this->postJson('/api/order', $payload)->assertUnprocessable();
         $item->hiddenAt()->detach();
@@ -119,6 +122,61 @@ class MenuTest extends TestCase
         $this->get('/')->assertOk()->assertSee('$8.99');
         $this->get('/?lang=fr')->assertNotFound();
         config(['menu.languages.fr' => 'Français']);
-        $this->get('/?lang=fr')->assertOk()->assertSee('French Bread')->assertSee('Rechercher');
+        $this->get('/?lang=fr')->assertOk()->assertSee('French Bread')->assertSee('lang="fr"', false)->assertDontSee('type="search"', false);
+    }
+
+    public function test_device_language_and_override()
+    {
+        $this->withHeader('Accept-Language','ar-LB,en;q=0.7')->get('/')
+            ->assertSee('dir="rtl"', false)->assertDontSee('name="branch"', false);
+        $this->get('/?lang=en')->assertCookie('menu_language', 'en');
+        $this->get('/')->assertSee('dir="ltr"', false);
+    }
+
+    public function test_number_and_switch_are_independent()
+    {
+        $branch = Branch::first();
+        $fields = ['name'=>$branch->name, 'active'=>1, 'sort'=>0];
+        $url = '/admin/branches/'.$branch->id;
+        $this->staff()->get($url)->assertSee('+961');
+        $this->post($url,$fields+['whatsapp'=>'71 234 567'])->assertSessionHasNoErrors();
+        $this->assertSame('96171234567',$branch->refresh()->whatsapp);
+        $this->get('/')->assertDontSee('Order via WhatsApp');
+        $this->post('/admin/settings',['whatsapp_enabled'=>1])->assertSessionHasNoErrors();
+        $this->get('/')->assertSee('Order via WhatsApp');
+        $this->post($url,$fields+['whatsapp'=>'123'])->assertSessionHasErrors('whatsapp');
+        $this->post($url,$fields+['whatsapp'=>''])->assertSessionHasNoErrors();
+        $this->get('/')->assertDontSee('Order via WhatsApp');
+    }
+
+    public function test_without_locations()
+    {
+        Branch::first()->delete();
+        $this->get('/')->assertSee('Rosto')->assertDontSee('<select',false);
+    }
+
+    public function test_category_icon_and_item_fallback()
+    {
+        $disk = \Illuminate\Support\Facades\Storage::fake('public');
+        $category = \App\Models\Category::first();
+        $fields = ['slug'=>$category->slug, 'name'=>$category->name, 'sort'=>1,'active'=>1];
+        $url = '/admin/categories/'.$category->id;
+        $this->staff()->get($url)->assertSee('Category icon');
+        $this->get('/')->assertSee('class="placeholder"', false);
+        $file = fn () => \Illuminate\Http\UploadedFile::fake()->createWithContent('image.webp', file_get_contents(public_path('brand/mark.webp')));
+        $this->post($url,$fields+['image'=>$file()])->assertSessionHasNoErrors();
+        $icon = $category->refresh()->image_path;
+        $disk->assertExists($icon);
+        $this->get('/')->assertSee('storage/'.$icon);
+        $this->post($url,$fields+['image'=>$file()])->assertSessionHasNoErrors();
+        $disk->assertMissing($icon);
+        $next = $category->refresh()->image_path;
+        $disk->assertExists($next);
+        $this->post($url,$fields+['remove_image'=>1])->assertSessionHasNoErrors();
+        $disk->assertMissing($next);
+        $this->get('/')->assertDontSee('storage/'.$next);
+        $this->post($url,$fields+['image'=>\Illuminate\Http\UploadedFile::fake()->createWithContent('bad.png','plain text')])->assertSessionHasErrors('image');
+        Item::first()->update(['image_path'=>'menu/test.webp']);
+        $this->get('/')->assertSee('storage/menu/test.webp')->assertSee('class="photo"',false);
     }
 }

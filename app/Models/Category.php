@@ -9,7 +9,7 @@ class Category extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['active', 'slug', 'emoji', 'sort', 'name'];
+    protected $fillable = ['active', 'slug', 'image_path', 'emoji', 'sort', 'name'];
 
     protected $casts = ['name' => 'array'];
 

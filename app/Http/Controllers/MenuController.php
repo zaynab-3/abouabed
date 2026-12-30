@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Branch;
 use App\Models\Category;
-use App\Models\ContactMessage;
+use Illuminate\Support\Facades\Cache;
 use App\Models\Item;
 use App\Models\Order;
 use App\Models\Setting;
@@ -17,34 +17,42 @@ class MenuController extends Controller
 {
     public function page(Request $r)
     {
-        $lang = $r->query('lang', session('lang', 'en'));
-        abort_unless(is_string($lang) && isset(config('menu.languages')[$lang]), 404);
+        $languages = array_keys(config('menu.languages'));
+        $saved = session('lang', $r->cookie('menu_language'));
+        $lang = $r->query('lang', in_array($saved, $languages, true)
+            ? $saved : $r->getPreferredLanguage($languages));
+        abort_unless(is_string($lang) && in_array($lang, $languages, true), 404);
         session(['lang' => $lang]);
+        if ($r->has('lang') && !$r->hasHeader('X-Menu-Revision')) {
+            cookie()->queue('menu_language', $lang, 525600);
+        }
         app()->setLocale($lang);
-        $branches = Branch::whereActive(true)->orderBy('sort')->orderBy('id')->get();
+        // Share data only. Session, CSRF token and order reference stay per request.
+        $version = Cache::rememberForever('menu.version', fn () => bin2hex(random_bytes(12)));
+        [$branches, $settings, $social, $standalone] = Cache::remember("menu.$version.base", 60, function () {
+            $branches = Branch::whereActive(true)->orderBy('sort')->orderBy('id')->get();
+            return [$branches, Setting::keyed(), SocialLink::all(), $branches->isEmpty() && !Branch::exists()];
+        });
         $branch = $branches->firstWhere('id', $r->integer('branch', session('branch', 0))) ?? $branches->first();
         if ($branch) {
             session(['branch' => $branch->id]);
         }
-        $settings = Setting::keyed();
-        $social = SocialLink::all();
+        $ordering = ($settings['whatsapp_enabled'] ?? false) && $branch?->whatsapp;
         $page = $r->route()->getName();
-        $categories = $branch && $page === 'menu' ? Category::whereActive(true)->with(['items' => fn ($q) => $q->available($branch->id)->orderBy('sort')->orderBy('id')])->orderBy('sort')->orderBy('id')->get() : collect();
-
-        $view = compact('lang', 'branches', 'branch', 'settings', 'social', 'categories', 'page');
+        $categories = collect();
+        if ($page === 'menu' && ($branch || $standalone)) {
+            $id = $branch?->id ?? 0;
+            $categories = Cache::remember("menu.$version.items.$id", 60, fn () =>
+                Category::whereActive(true)->with(['items' => fn ($q) => $q->available($id)
+                    ->orderBy('sort')->orderBy('id')])->orderBy('sort')->orderBy('id')->get());
+        }
+        $view = compact('lang', 'branches', 'branch', 'settings', 'social', 'categories', 'page', 'ordering');
         $view['revision'] = hash('sha256', json_encode($view, JSON_THROW_ON_ERROR));
         if ($r->header('X-Menu-Revision') === $view['revision']) {
             return response()->noContent()->header('Cache-Control', 'private, no-store');
         }
 
         return response()->view('public', $view)->header('Cache-Control', 'private, no-store');
-    }
-
-    public function contact(Request $r)
-    {
-        ContactMessage::create($r->validate(['name' => 'required|string|max:120', 'phone' => 'nullable|string|max:35', 'email' => 'nullable|email|max:200', 'message' => 'required|string|max:3000']));
-
-        return $r->expectsJson() ? response()->json(['ok' => true]) : back()->with('sent', true);
     }
 
     public function order(Request $r)
@@ -56,7 +64,7 @@ class MenuController extends Controller
         };
         [$order,$phone] = DB::transaction(function () use ($data, $reject) {
             $branch = Branch::whereActive(true)->lockForUpdate()->find($data['branch']);
-            if (! $branch?->whatsapp) {
+            if (! $branch?->whatsapp || !Setting::getValue('whatsapp_enabled', false)) {
                 $reject();
             }
             if ($existing = Order::whereReference($data['reference'])->first()) {

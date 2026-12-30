@@ -1,19 +1,19 @@
 (() => {
  const find = s => document.querySelector(s);
+ document.addEventListener('error',e=>{
+   if(e.target.matches?.('article img.photo')){
+     e.target.className='placeholder';
+     e.target.src=find('.home img').src;
+   }
+ },true);
  const rows = () => [...document.querySelectorAll('article[data-id]')];
- const cart = find('#cart'), search = find('#search');
+ const cart = find('#cart');
  const money = cents => '$' + (cents / 100).toFixed(2);
  const key = () => 'abouabed.cart.' + find('#catalog').dataset.branch;
  const quantity = row => Math.max(0, Math.min(99, Math.trunc(+row.querySelector('input')?.value || 0)));
  const selection = () => rows().filter(quantity).map(row => ({
     id: row.dataset.id, price: row.dataset.price, qty: quantity(row)
  }));
- function filter() {
-   const term = search.value.trim().toLowerCase();
-   rows().forEach(row => row.hidden = !row.textContent.toLowerCase().includes(term));
-   document.querySelectorAll('#catalog section').forEach(group => group.hidden = !group.querySelector('article:not([hidden])'));
-   find('#empty').hidden = !term || rows().some(row => !row.hidden);
- }
  function redraw(){
    const items = selection();
    try { sessionStorage.setItem(key(),JSON.stringify(items)); } catch {}
@@ -34,11 +34,12 @@
      if (!input || row.dataset.price !== item.price) find('#changed').hidden = false;
      if (input) input.value = item.qty;
    }
-   redraw(); filter();
+   redraw();
    const action=find('[data-review]');action.textContent=find('#changed').hidden?action.dataset.order:action.dataset.review;
  }
+ if(find("#basket")){
  try { restore(JSON.parse(sessionStorage.getItem(key()) || '[]')); } catch { redraw(); }
- search.addEventListener('input',filter);
+
  cart.addEventListener('click',e=>{
    const step = e.target.dataset.step;
    if(step){
@@ -64,6 +65,14 @@
      el.type='hidden';el.name='items['+index+']['+k+']';el.value=v;el.dataset.line='1';cart.append(el);
    }));
  };
+ }
+ function indicate(){
+   const links=[...document.querySelectorAll('.chips a:not([hidden])')];
+   const active=links.filter(a=>find(a.hash).getBoundingClientRect().top<=86).pop() || links[0];
+   for(const a of links) a.toggleAttribute('aria-current',a===active);
+ }
+ indicate();
+ document.addEventListener('scroll',indicate,{passive:true});
  let busy=false;
  async function refresh(){
    if(busy || document.hidden || document.activeElement.closest('article input,select'))return;
@@ -78,10 +87,12 @@
      const next=doc.querySelector('#catalog'),current=find('#catalog');
      if(!next || document.activeElement.closest('article input,select'))return;
      if(next.outerHTML!==current.outerHTML){
+       if(next.dataset.ordering!==current.dataset.ordering){location.reload();return;}
        const items=selection(), same=next.dataset.branch===current.dataset.branch;
        current.replaceWith(next);
-       if(!same)find('#changed').hidden=false;
-       restore(same?items:[]);
+       if(find('#basket') && !same)find('#changed').hidden=false;
+       if(find('#basket')) restore(same?items:[]);
+       indicate();
      }
      for(const selector of ['#selection','header','footer']){
        const fresh=doc.querySelector(selector);
@@ -89,6 +100,6 @@
      }
    }catch{}finally{busy=false;}
  }
- setInterval(refresh,5000);
+ setInterval(refresh,30000+Math.random()*10000);
  document.addEventListener('visibilitychange',refresh);
 })();

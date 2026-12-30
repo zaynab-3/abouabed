@@ -22,12 +22,18 @@
 @php($excluded=old('hidden',$entry->hiddenAt->modelKeys()))
 @foreach($branches as $b)<label><input type="checkbox" name="hidden[]" value="{{ $b->id }}" @checked(in_array($b->id,$excluded))> {{ $b->name['en'] }}</label>@endforeach</fieldset>
 @elseif($section==='branches')
-<label>WhatsApp with country code, digits only. Leave blank to disable checkout.<input name="whatsapp" value="{{ old('whatsapp',$entry->whatsapp) }}"></label>
+<label>WhatsApp number
+<span dir="ltr" style="display:flex;align-items:center;gap:10px"><b>+961</b>
+<input type="tel" inputmode="tel" name="whatsapp" placeholder="XX XXX XXX" value="{{ old('whatsapp',preg_replace('/^961/', '', $entry->whatsapp ?? '')) }}"></span>
+<small>Leave blank to disable checkout here. Turn on ordering separately in Settings.</small></label>
 <label>Phone<input name="phone" value="{{ old('phone',$entry->phone) }}"></label>
 <label>Map URL<input type="url" name="map" value="{{ old('map',$entry->map) }}"></label>
 @else
 <label>Slug<input name="slug" required value="{{ old('slug',$entry->slug) }}"></label>
-<label>Emoji<input name="emoji" value="{{ old('emoji',$entry->emoji) }}"></label>
+<label>Category icon<input type="file" accept=".jpg,.jpeg,.png,.webp" name="image">
+<small>Transparent square PNG or WebP recommended. Up to 1024 × 1024 and 512 KB. JPG is also supported.</small></label>
+@if($entry->image_path)<label><img src="{{ asset('storage/'.$entry->image_path) }}" alt=""><input type="checkbox" name="remove_image" value="1"> Remove icon</label>@endif
+<label>Fallback emoji (optional)<input name="emoji" value="{{ old('emoji',$entry->emoji) }}"></label>
 @endif
 @endif
 <button>Save</button> <a href="{{ $base }}">Cancel</a>
