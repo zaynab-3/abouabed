@@ -91,6 +91,7 @@ class AdminController extends Controller
         }
         $rows = $query->orderBy('id')->paginate(self::PAGE_SIZE)->appends($filters);
         if ($rows->currentPage() > $rows->lastPage()) {
+            session()->keep(['status','errors']);
             return redirect()->to(request()->fullUrlWithQuery(['page'=>$rows->lastPage()]));
         }
         $categories = $section === 'items' ? Category::orderBy('sort')->get() : collect();
@@ -184,6 +185,12 @@ class AdminController extends Controller
         });
         if ($oldImage && $entry->image_path !== $oldImage) {
             Storage::disk('public')->delete($oldImage);
+        }
+
+        if ($id && $r->header('X-Admin-Inline') === '1') {
+            $params = $r->only(['category','branch','state','q']);
+            $params['page'] = max(1, $r->integer('return_page', 1));
+            return redirect()->to(url()->query("admin/$section/$id", $params))->with('status', 'Saved');
         }
 
         return $this->returnToCatalog($section)->with('status', 'Saved');

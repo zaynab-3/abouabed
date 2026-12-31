@@ -1,8 +1,10 @@
 <form class="filter-bar" action="{{ url('admin/items') }}" id="filters">
-@if($location)
-<a href="{{ url()->query('admin/categories',['branch'=>$location->id]) }}">{{ $location->name['en'] }} › Categories</a>
-@endif
 <input class="input" name="q" type="search" dir="auto" aria-label="Search items" placeholder="Search items…" maxlength="140" value="{{ $filters['q']??'' }}">
+<button type="button" id="toggle-filters" class="btn btn-sm" hidden aria-expanded="false" aria-controls="filter-options">
+<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 6h4m4 0h8M2 14h8m4 0h4"/><circle cx="8" cy="6" r="2"/><circle cx="12" cy="14" r="2"/></svg>
+Filters <span id="filter-count" hidden></span></button>
+<button type="reset" class="btn btn-sm">Clear</button>
+<div id="filter-options">
 <select class="select" aria-label="Category" name="category"><option value="">All categories</option>
 @foreach($categories as $cat)<option value="{{ $cat->id }}" @selected(($filters['category']??null)==$cat->id)>{{ $cat->name['en'] }}</option>@endforeach
 </select>
@@ -15,7 +17,10 @@
 <option value="">All statuses</option>
 @foreach(['active','inactive'] as $state)<option value="{{ $state }}" @selected(($filters['state']??'')===$state)>{{ ucfirst($state) }}</option>@endforeach
 </select>
-<button type="reset" class="btn btn-sm">Clear</button>
+</div>
+<div id="branch-link">@if($location)
+<a href="{{ url()->query('admin/categories',['branch'=>$location->id]) }}">{{ $location->name['en'] }} › Categories</a>
+@endif</div>
 <noscript><button>Apply</button></noscript>
 <span role="status"></span>
 </form>

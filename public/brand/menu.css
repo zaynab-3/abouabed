@@ -732,5 +732,5 @@ footer .copyright {
   z-index:-1;
   pointer-events:none;
   background:url(tarboush.png) center top / 164px auto repeat;
-  opacity:.05;
+  opacity: .03;
 }

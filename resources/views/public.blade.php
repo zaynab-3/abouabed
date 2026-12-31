@@ -18,7 +18,7 @@ $brand=$lang==='ar'?'أبو عبد البيروتي':'Abu Abed alBeyruti';
   href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Cairo:wght@400;500;600;700&display=swap"
   rel="stylesheet"
 />
-<link rel="stylesheet" href="{{ asset('brand/menu.css').'?v=14' }}">
+<link rel="stylesheet" href="{{ asset('brand/menu.css').'?v=15' }}">
 </head>
 <body id="top" data-version="{{ $version }}" data-version-url="{{ url('storage/menu-version.txt') }}" data-page-revision="{{ $revision }}">
 <div class="app-shell">
