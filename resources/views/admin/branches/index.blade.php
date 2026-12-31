@@ -13,7 +13,7 @@
 <tbody>
 @foreach($rows as $row)
 <tr class="{{ $entry->is($row)?'is-selected':'' }}">
-<td><div class="record"><div><b>{{ $row->name['en'] }}</b><div class="ar muted text-xs">{{ $row->name['ar'] }}</div></div></div></td>
+<td><div class="record"><div><b>{{ $row->name['en'] }}</b><div class="ar muted text-xs">{{ $row->name['ar'] }}</div><a class="catalog-link" href="{{ url('admin/categories').'?branch='.$row->id }}">View categories →</a></div></div></td>
 <td>{{ $row->phone?:'—' }}</td><td>@if($row->whatsapp)<div class="text-xs">+{{ $row->whatsapp }}</div>@endif{{ !$row->active?'Inactive':(!$row->whatsapp?'No number':($enabled?'Ready':'Configured · off')) }}</td>
 <td>{{ $row->sort }}</td><td><span class="badge {{ $row->active?'badge-active':'badge-inactive' }}">{{ $row->active?'Active':'Inactive' }}</span></td>
 <td>@include('shared.actions')</td>

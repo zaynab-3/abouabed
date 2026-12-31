@@ -1,7 +1,7 @@
 @php
 $label=fn($v)=>$v[$lang]??$v['en']??'';
 $logo=$settings[$lang==='ar'?'logo_ar':'logo_en']??$settings['logo_en']??$settings['logo_ar']??null;
-$brand=$lang==='ar'?'أبو عبد البيروتي':'Abou Abed';
+$brand=$lang==='ar'?'أبو عبد البيروتي':'Abu Abed alBeyruti';
 @endphp
 <!doctype html>
 <html lang="{{ $lang }}" dir="{{ $lang==='ar'?'rtl':'ltr' }}" class="light-only">
@@ -18,26 +18,20 @@ $brand=$lang==='ar'?'أبو عبد البيروتي':'Abou Abed';
   href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Cairo:wght@400;500;600;700&display=swap"
   rel="stylesheet"
 />
-<link rel="stylesheet" href="{{ asset('brand/menu.css').'?v=12' }}">
+<link rel="stylesheet" href="{{ asset('brand/menu.css').'?v=13' }}">
 </head>
 <body id="top" data-version="{{ $version }}" data-version-url="{{ url('storage/menu-version.txt') }}" data-page-revision="{{ $revision }}">
 <div class="app-shell">
 <div class="heritage-ribbon" aria-hidden="true"></div>
 <header>
-@if($page==='menu')
-<a class="about" href="{{ route('about') }}" aria-haspopup="dialog" aria-controls="heritage">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
-<span>{{ __('heritage.aboutBtn') }}</span></a>
-@else
-<a class="about" href="{{ route('menu') }}">{{ __('Menu') }}</a>
-@endif
-<a class="home" href="{{ $page==='menu'?'#top':route('menu') }}" aria-label="{{ $brand }}">
-<img src="{{ $logo ? asset('storage/'.$logo) : asset('brand/mark.webp') }}" alt="{{ $brand }}">
+<a class="home" href="#top" aria-label="{{ $brand }}">
+<img src="{{ $logo ? asset('storage/'.$logo) : asset('brand/mark.webp?v=13') }}" alt="{{ $brand }}">
 </a>
-<nav class="lang-pill" data-lang="{{ $lang }}" aria-label="{{ $lang==='ar'?'اللغة':'Language' }}">
-<span class="lang-thumb" aria-hidden="true"></span>
+<nav class="languages" aria-label="{{ $lang==='ar'?'اللغة':'Language' }}">
 @foreach(config('menu.languages') as $key=>$name)
-<a lang="{{ $key }}" aria-label="{{ $name }}" href="{{ request()->fullUrlWithQuery(['lang'=>$key]) }}" @if($key===$lang) aria-current="true" @endif>{{ strtoupper($key) }}</a>
+@if($key!==$lang)
+<a hreflang="{{ $key }}" lang="{{ $key }}" dir="auto" href="{{ request()->fullUrlWithQuery(['lang'=>$key]) }}">{{ $name }}</a>
+@endif
 @endforeach
 </nav>
 </header>
@@ -62,8 +56,8 @@ $brand=$lang==='ar'?'أبو عبد البيروتي':'Abou Abed';
 <div id="catalog" data-ordering="{{ (int)$ordering }}" data-revision="{{ $revision }}" data-branch="{{ $branch?->id }}">
 @if($ordering)<input type="hidden" name="branch" value="{{ $branch->id }}">@endif
 <div class="menu-banners">
-@foreach(['banner_1','banner_2','banner_3'] as $key)
-@if(!empty($settings[$key]))<img src="{{ asset('storage/'.$settings[$key]) }}" alt="{{ $brand }}">@endif
+@foreach(\App\Models\Setting::banners($settings) as $banner)
+<img src="{{ asset('storage/'.$banner) }}" alt="{{ $brand }}" loading="lazy">
 @endforeach
 </div>
 <nav class="chips" aria-label="{{ __('Menu') }}">
@@ -134,21 +128,21 @@ foreach($cat->items as $entry){
 <button type="button" autofocus aria-label="{{ ['en'=>'Close','ar'=>'إغلاق','fr'=>'Fermer'][$lang] ?? 'Close' }}">×</button></div>
 <img alt="">
 </dialog>
-<dialog id="heritage" aria-labelledby="story-heading">
-<div class="grip"><b>{{ __('heritage.aboutEyebrow') }}</b>
-<button type="button" aria-label="{{ $lang==='ar'?'إغلاق':'Close' }}">×</button></div>
-@include('story')
-</dialog>
-@else
-@include('story')
 @endif
 </main>
 <footer>
 <img class="signature" src="{{ asset('brand/signature.webp') }}" loading="lazy" width="556" height="647"
  alt="{{ $lang==='ar'?'أبو عبد البيروتي · سناك بيروتي أصيل':'Abou Abed · Authentic Beiruti Snack' }}">
-<p class="copyright">© {{ date('Y') }} {{ $lang==='ar'?'أبو عبد البيروتي':'Abu Abed elBeyrouti' }}</p>
+@if($social->isNotEmpty())
+<nav class="socials" aria-label="{{ $lang==='ar'?'تابعنا':'Follow us' }}">
+@foreach($social as $link)
+@include('shared.social-icon')
+@endforeach
+</nav>
+@endif
+<p class="copyright">© {{ date('Y') }} {{ $lang==='ar'?'أبو عبد البيروتي':'Abu Abed alBeyruti' }}</p>
 </footer>
 </div>
-<script defer src="{{ asset('menu.js').'?v=12' }}"></script>
+<script defer src="{{ asset('menu.js').'?v=13' }}"></script>
 </body>
 </html>

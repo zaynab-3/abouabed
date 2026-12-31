@@ -1,31 +1,30 @@
 @font-face {
   font-family: Grey;
-  src: url(Regular.woff2);
+  src: url(brand/Regular.woff2);
   font-display: swap;
 }
 @font-face {
   font-family: Grey;
-  src: url(Bold.woff2);
+  src: url(brand/Bold.woff2);
   font-weight: 700;
   font-display: swap;
 }
 
 /* =========================================================
-   LIGHT MODE ENFORCED — ABU ABED ELBEYROUTI EDITORIAL THEME
+   LIGHT MODE ENFORCED — ABU ABED ALBEYRUTI EDITORIAL THEME
    ========================================================= */
 :root {
   color-scheme: light only;
-  --cream: #F6EFE2;
-  --canvas: #EFE6D6;
-  --ivory: #FAF5EC;
-  --charcoal: #221F1B;
-  --stone: #5C564D;
-  --olive: #5F6649;
-  --terracotta: #A45A36;
-  --oxblood: #A45A36;
+  --cream: #F5ECE1;
+  --canvas: #EDE3D4;
+  --ivory: #FAF5EE;
+  --charcoal: #2C2A25;
+  --stone: #6E6A5E;
+  --olive: #6F7354;
+  --oxblood: #A25C3E;
+  --terracotta: #A25C3E;
   --sand: #D99473;
-  --hairline: rgba(95, 102, 73, 0.16);
-  --hairline-strong: rgba(164, 90, 54, 0.28);
+  --hairline: rgba(111, 115, 84, 0.2);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -138,34 +137,25 @@ main {
     min-height: calc(100dvh - 40px);
     border-radius: 24px;
     overflow: clip;
-    border: 1px solid rgba(95, 102, 73, 0.14);
-    box-shadow: 0 20px 52px rgba(34, 31, 27, 0.08);
+    border: 1px solid rgba(111, 115, 84, 0.16);
+    box-shadow: 0 20px 52px rgba(44, 42, 37, 0.08);
   }
 }
 
 /* =========================================================
-   HERITAGE TOP RIBBON
+   ORIGINAL HERITAGE TOP RIBBON PATTERN
    ========================================================= */
 .heritage-ribbon {
-  height: 12px;
-  width: 100%;
-  background-color: #A45A36;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12' viewBox='0 0 24 12'%3E%3Crect width='24' height='12' fill='%23A45A36'/%3E%3Cpath d='M0 6L6 0L12 6L6 12Z M12 6L18 0L24 6L18 12Z' fill='none' stroke='%23F6EFE2' stroke-width='1.1' stroke-opacity='0.88'/%3E%3Cpath d='M6 3.2L8.8 6L6 8.8L3.2 6Z M18 3.2L20.8 6L18 8.8L15.2 6Z' fill='%23F6EFE2' fill-opacity='0.9'/%3E%3Ccircle cx='12' cy='6' r='1.1' fill='%23F6EFE2' fill-opacity='0.75'/%3E%3C/svg%3E");
-  background-repeat: repeat-x;
-  background-size: 24px 12px;
-  flex-shrink: 0;
+  height: 40px;
+  background: var(--cream) url(brand/floral.webp) center / 44px auto repeat;
+  flex: none;
 }
-
-/* =========================================================
-   HEADER: ABOUT · TARBOUSH CREST · LANG TOGGLE
-   ========================================================= */
 header,
 .columns,
 .rail,
 footer,
 #selection,
 #basket,
-main > .story,
 [role='alert'],
 .menu-banners {
   width: 100%;
@@ -177,145 +167,31 @@ header {
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 8px;
-  padding-block: 16px 20px;
-}
-
-.about {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--stone);
-  width: fit-content;
-  min-height: 40px;
-  transition: color 180ms ease;
-}
-
-.about svg {
-  width: 16px;
-  height: 16px;
-  flex: none;
-}
-
-.about:hover {
-  color: var(--terracotta);
+  padding-block: 18px 16px;
 }
 
 .home {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
   text-decoration: none;
 }
 
-.crest-hat {
-  width: 36px;
-  height: 28px;
-  color: var(--terracotta);
-  background-color: var(--cream);
-  padding-inline: 4px;
-  z-index: 1;
-  margin-bottom: -10px;
-}
-
-.crest {
-  position: relative;
-  min-width: 164px;
-  padding: 13px 14px 10px;
-  text-align: center;
-  color: var(--olive);
-}
-
-.crest-frame {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-
-.crest-ar {
+.home img {
   display: block;
-  font-family: 'Amiri', Georgia, serif;
-  font-weight: 700;
-  font-size: 23px;
-  line-height: 1.2;
-  color: var(--olive);
+  width: clamp(118px, 39vw, 164px);
+  height: auto;
+  object-fit: contain;
 }
 
-.crest-en {
-  display: block;
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-  line-height: 1.35;
-  color: var(--olive);
-  margin-top: 1px;
-}
-
-/* Segmented Language Pill */
-.lang-pill {
-  justify-self: end;
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  align-items: center;
-  background-color: var(--ivory);
-  border: 1px solid rgba(95, 102, 73, 0.28);
-  border-radius: 9999px;
-  padding: 3px;
-  width: 78px;
-  height: 32px;
-  direction: ltr;
-}
-
-.lang-thumb {
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: calc(50% - 3px);
-  height: calc(100% - 6px);
-  background-color: var(--terracotta);
-  border-radius: 9999px;
-  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
-  pointer-events: none;
-}
-
-.lang-pill[data-lang='ar'] .lang-thumb {
-  transform: translateX(100%);
-}
-
-.lang-pill a {
-  position: relative;
-  z-index: 1;
-  font-size: 11px;
-  font-weight: 600;
-  text-align: center;
-  line-height: 24px;
-  color: var(--stone);
-  transition: color 200ms ease;
-}
-
-.lang-pill a[aria-current] {
-  color: var(--cream);
-}
-
-.lang-pill:has(a:nth-of-type(3)) {
-  width: 102px;
-  grid-template-columns: repeat(3, 1fr);
-}
-
-.lang-pill:has(a:nth-of-type(3)) .lang-thumb {
-  width: calc((100% - 6px) / 3);
-}
-
-.lang-pill[data-lang='fr'] .lang-thumb {
-  transform: translateX(200%);
-}
-
+.home {grid-column:2}
+.languages {justify-self:end;display:grid;gap:4px}
+.languages a {display:flex;align-items:center;justify-content:center;min-height:40px;
+ color:#82462e;font:600 13px/1.3 'Plus Jakarta Sans',sans-serif;text-decoration:underline;
+ text-underline-offset:5px;text-decoration-color:#a25c3e80}
+.languages a:lang(ar){font:600 16px/1.5 Cairo,sans-serif}
+.home img {max-height:108px}
+.socials {display:flex;flex-wrap:wrap;justify-content:center;margin-top:16px;gap:6px}
 /* =========================================================
    BANNERS & BRANCH SELECTION
    ========================================================= */
@@ -352,20 +228,20 @@ select,
 }
 
 [role='alert'] {
-  color: var(--terracotta);
+  color: var(--oxblood);
   font-size: 13px;
   font-weight: 500;
   padding-block: 10px;
 }
 
 /* =========================================================
-   STICKY EDITORIAL CATEGORY NAVBAR (ICON + TEXT PRIORITY)
+   STICKY EDITORIAL CATEGORY NAVBAR (1.5x ICONS + TEXT PRIORITY)
    ========================================================= */
 .chips {
   position: sticky;
   top: 0;
   z-index: 30;
-  background-color: rgba(246, 239, 226, 0.94);
+  background-color: rgba(245, 236, 225, 0.94);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--hairline);
@@ -394,7 +270,7 @@ select,
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   white-space: nowrap;
   flex: none;
   padding: 12px 4px 13px;
@@ -410,12 +286,13 @@ select,
 
 .rail a:hover,
 .rail a[aria-current] {
-  color: var(--terracotta);
+  color: var(--oxblood);
 }
 
+/* 1.5x Category Navbar Icons (42px) */
 .rail a :is(.icon, svg) {
-  width: 39px;
-  height: 39px;
+  width: 44px;
+  height: 44px;
   flex: none;
   object-fit: contain;
   transition: transform 200ms ease, opacity 200ms ease;
@@ -430,8 +307,8 @@ select,
 }
 
 .rail a > span[aria-hidden] {
-  font-size: 22px;
-  line-height: 26px;
+  font-size: 33px;
+  line-height: 39px;
 }
 
 /* Sliding Terracotta Underline Indicator */
@@ -442,7 +319,7 @@ select,
   height: 2.5px;
   width: 0;
   border-radius: 3px;
-  background-color: var(--terracotta);
+  background-color: var(--oxblood);
   pointer-events: none;
   opacity: 0;
   transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -462,7 +339,7 @@ select,
   inset-inline: 0;
   height: 2.5px;
   border-radius: 3px;
-  background-color: var(--terracotta);
+  background-color: var(--oxblood);
 }
 
 /* =========================================================
@@ -474,7 +351,7 @@ select,
 }
 
 .columns section {
-  scroll-margin-top: 66px;
+  scroll-margin-top: 76px;
 }
 
 .columns section + section {
@@ -490,20 +367,21 @@ select,
   font-weight: 700;
   line-height: 1.35;
   letter-spacing: -0.02em;
-  color: var(--terracotta);
+  color: var(--oxblood);
   margin-bottom: 6px;
   overflow-wrap: anywhere;
 }
 
+/* 1.5x Section Heading Icons (36px) */
 .columns section h2 :is(.icon, svg) {
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   flex: none;
   object-fit: contain;
 }
 
 .columns section h2 > span[aria-hidden] {
-  font-size: 22px;
+  font-size: 33px;
   line-height: 1;
 }
 
@@ -512,7 +390,7 @@ select,
   flex: 1;
   min-width: 16px;
   height: 1px;
-  background-color: rgba(164, 90, 54, 0.26);
+  background-color: rgba(162, 92, 62, 0.28);
 }
 
 /* Grouped Item Block */
@@ -593,7 +471,7 @@ select,
   font-variant-numeric: tabular-nums;
   font-size: 15px;
   font-weight: 600;
-  color: var(--terracotta);
+  color: var(--oxblood);
 }
 
 /* Single Products (e.g. Drinks) */
@@ -667,7 +545,7 @@ select,
 
 .step button,
 #basket button {
-  background-color: var(--terracotta);
+  background-color: var(--oxblood);
   color: var(--cream);
   border: 0;
   border-radius: 9999px;
@@ -742,7 +620,7 @@ dialog[open] {
 }
 
 dialog::backdrop {
-  background: rgba(34, 31, 27, 0.42);
+  background: rgba(44, 42, 37, 0.42);
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
 }
@@ -756,124 +634,6 @@ dialog::backdrop {
   }
 }
 
-.grip {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  position: relative;
-  touch-action: none;
-  cursor: grab;
-  padding: 24px 20px 10px;
-  border-bottom: 1px solid var(--hairline);
-  user-select: none;
-}
-
-.grip::before {
-  content: '';
-  position: absolute;
-  top: 10px;
-  left: calc(50% - 20px);
-  width: 40px;
-  height: 4px;
-  border-radius: 9999px;
-  background-color: rgba(95, 102, 73, 0.28);
-}
-
-.grip b {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--terracotta);
-}
-
-.grip button {
-  font-size: 24px;
-  line-height: 1;
-  background: transparent;
-  border: 0;
-  color: var(--stone);
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  border-radius: 9999px;
-}
-
-.grip button:hover {
-  color: var(--charcoal);
-}
-
-.story {
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding: 22px 20px max(28px, env(safe-area-inset-bottom));
-  overflow-wrap: anywhere;
-}
-
-.story h2 {
-  font-family: inherit;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.35;
-  color: var(--charcoal);
-}
-
-.story > h3 {
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--olive);
-  margin-bottom: 12px;
-}
-
-.story h3 {
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--terracotta);
-}
-
-.story p {
-  white-space: pre-line;
-  font-size: 14.5px;
-  line-height: 1.65;
-  color: var(--stone);
-  margin-top: 10px;
-}
-
-.values,
-.pillars {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: 1fr 1fr;
-}
-
-.values {
-  padding-block: 18px;
-  margin-block: 20px;
-  border-block: 1px solid var(--hairline);
-}
-
-.values div,
-.pillars div {
-  padding: 14px;
-  border-radius: 12px;
-  border: 1px solid var(--hairline);
-  background-color: rgba(246, 239, 226, 0.72);
-}
-
-.story div p,
-.story h4 {
-  font-size: 13px;
-}
-
-@media (max-width: 440px) {
-  .values {
-    grid-template-columns: 1fr;
-  }
-}
-
 /* Photo Lightbox */
 #photo-viewer {
   inset: 0;
@@ -884,12 +644,12 @@ dialog::backdrop {
   border: 1px solid var(--hairline);
   border-radius: 18px;
   background-color: var(--ivory);
-  box-shadow: 0 20px 60px rgba(34, 31, 27, 0.22);
+  box-shadow: 0 20px 60px rgba(44, 42, 37, 0.22);
   animation: none;
 }
 
 #photo-viewer::backdrop {
-  background: rgba(34, 31, 27, 0.65);
+  background: rgba(44, 42, 37, 0.65);
 }
 
 #photo-viewer img {
@@ -907,7 +667,7 @@ dialog::backdrop {
   justify-content: space-between;
   gap: 12px;
   padding: 8px 10px 8px 18px;
-  color: var(--terracotta);
+  color: var(--oxblood);
   border-bottom: 1px solid var(--hairline);
 }
 
@@ -964,23 +724,8 @@ footer .copyright {
     padding-inline: 12px;
     gap: 4px;
   }
-  .crest {
-    min-width: 144px;
-    padding-inline: 8px;
-  }
-  .crest-ar {
-    font-size: 21px;
-  }
-  .crest-en {
-    font-size: 8px;
-  }
-  .about {
-    font-size: 11.5px;
-    gap: 4px;
-  }
-  .lang-pill {
-    width: 68px;
-    height: 30px;
+  .home img {
+    width: 34vw;
   }
   .rail {
     gap: 20px;
@@ -998,4 +743,8 @@ footer .copyright {
     transition: none !important;
   }
 }
-Organizing project file paths and confirmation messages
+.social-icon{display:inline-grid;place-items:center;width:44px;height:44px;color:#82462e;border-radius:50%}
+.social-icon:hover{background:#a25c3e14}
+.social-icon>*{grid-area:1/1;width:22px;height:22px}
+.social-icon img,.social-icon.ready svg{visibility:hidden}
+.social-icon.ready img{visibility:visible}

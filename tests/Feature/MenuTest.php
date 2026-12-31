@@ -38,7 +38,7 @@ class MenuTest extends TestCase
         $this->assertEquals([800, 700, 650, 900, 800, 900, 800, 900, 800, 700, 600, 700, 600, 500, 400, 600, 700, 600, 600, 200, 200, 200, 200, 200, 150, 50], Item::orderBy('id')->pluck('price_cents')->all());
         $this->get('/')->assertOk()->assertSee('French Bread')->assertSee('$0.50')->assertDontSee('Order via WhatsApp')->assertDontSee('Contact')->assertDontSee('type="search"', false);
         $this->get('/?lang=ar')->assertOk()->assertSee('dir="rtl"', false)->assertSee('روستو');
-        $this->get('/about')->assertOk();
+        $this->get('/about')->assertNotFound();
         $this->get('/contact')->assertNotFound();
         $this->get('/login')->assertOk();
         $this->get('/admin')->assertRedirect('/login');
@@ -53,7 +53,7 @@ class MenuTest extends TestCase
         }
         $this->get('/profile')->assertOk();
         $this->post('/admin/settings', ['about' => ['en' => 'Our story'], 'address' => ['ar' => 'بيروت']])->assertSessionHasNoErrors();
-        $this->get('/about')->assertSee('Our story');
+        $this->get('/')->assertDontSee('Our story')->assertDontSee('aria-controls="heritage"', false);
         $this->post('/admin/branches', ['name' => ['en' => 'Second', 'ar' => 'الثاني'], 'active' => 1, 'sort' => 5, 'whatsapp' => '96170111111'])->assertSessionHasNoErrors();
         $branch = Branch::latest('id')->first();
         $it = Item::first();
@@ -211,6 +211,8 @@ class MenuTest extends TestCase
         $path = '/admin/social-links/'.$id;
         $this->post($path,['platform'=>'News','url'=>'https://example.org/news'])->assertSessionHasNoErrors();
         $this->get($path)->assertSee('News');
+        $this->post($path,['url'=>'https://www.instagram.com/example/'])->assertSessionHasNoErrors();
+        $this->get('/')->assertSee('fa6-brands/instagram.svg')->assertDontSee('>Instagram<', false);
         $this->delete($path)->assertSessionHasNoErrors();
         $this->get($path)->assertNotFound();
     }
@@ -220,7 +222,7 @@ class MenuTest extends TestCase
         $this->staff();
         $item = Item::first();
         $item->update(['name' => $item->name + ['fr' => 'Exemple']]);
-        $paths = ['items' => 'description', 'categories' => 'name', 'branches' => 'address', 'settings' => 'about'];
+        $paths = ['items' => 'description', 'categories' => 'name', 'branches' => 'address', 'settings' => 'address'];
         foreach ($paths as $path => $field) {
             $this->get('/admin/'.$path)->assertOk()->assertDontSee($field.'[fr]', false);
         }
@@ -255,14 +257,14 @@ class MenuTest extends TestCase
         $disk = \Illuminate\Support\Facades\Storage::fake('public');
         $this->assertSame('initial', \App\MenuVersion::current());
         $file = \Illuminate\Http\UploadedFile::fake()->createWithContent('promo.webp', file_get_contents(public_path('brand/mark.webp')));
-        $this->post('/admin/settings', ['banner_1' => $file])->assertSessionHasNoErrors();
-        $path = \App\Models\Setting::getValue('banner_1');
+        $this->post('/admin/settings/banners', ['action'=>'add','revision'=>'empty','files'=>[$file]])->assertSessionHasNoErrors();
+        $path = \App\Models\Setting::getValue('banners')[0];
         $disk->assertExists($path);
         $version = \App\MenuVersion::current();
         $this->assertNotSame('initial', $version);
         $this->get('/storage/menu-version.txt')->assertContent($version);
         $this->get('/?lang=ar')->assertSee($path);
-        $this->post('/admin/settings', ['remove_banner_1' => 1])->assertSessionHasNoErrors();
+        $this->post('/admin/settings/banners', ['action'=>'remove','position'=>0,'revision'=>hash('sha256',json_encode([$path]))])->assertSessionHasNoErrors();
         $this->assertNotSame($version, \App\MenuVersion::current());
         $this->get('/')->assertDontSee($path);
     }
@@ -290,7 +292,7 @@ class MenuTest extends TestCase
             $this->post($url, $input + ['image'=>$file($bad)])->assertSessionHasErrors('image');
             $this->assertSame($path, $cat->refresh()->image_path);
         }
-        $this->post('/admin/settings', ['banner_1'=>$file($svg)])->assertSessionHasErrors('banner_1');
+        $this->post('/admin/settings/banners', ['action'=>'add','revision'=>'empty','files'=>[$file($svg)]])->assertSessionHasErrors('files.0');
         $this->post($url, $input + ['remove_image'=>1])->assertSessionHasNoErrors();
         $this->get('/storage/'.$path)->assertNotFound();
         foreach (['menu','icons','banners','logos'] as $folder) {
@@ -300,5 +302,47 @@ class MenuTest extends TestCase
         $this->get('/storage/logs/demo.webp')->assertForbidden();
         $this->get('/storage/menu/demo.svg')->assertNotFound();
         $this->get('/storage/menu/demo.php')->assertForbidden();
+    }
+
+    public function test_catalog_drilldown_and_generated_slugs()
+    {
+        $this->staff();
+        $this->get('/admin/categories')->assertDontSee('name="slug"', false)->assertDontSee('data-pill', false);
+        $data = ['name'=>['en'=>'Specials!', 'ar'=>'عروض'], 'sort'=>3, 'active'=>1];
+        foreach ([1,2] as $n) {
+            $this->post('/admin/categories', $data)->assertSessionHasNoErrors();
+            $this->assertDatabaseHas('categories', ['slug'=>$n===1?'specials':'specials-2']);
+        }
+        $branch = Branch::first();
+        $item = Item::first();
+        $item->hiddenAt()->attach($branch);
+        $url = '/admin/items?branch='.$branch->id.'&category='.$item->category_id;
+        $this->get('/admin/categories?branch='.$branch->id)->assertOk()->assertSee('18 items');
+        foreach (['ROSTO','روستو'] as $term) {
+            $rows = $this->get($url.'&q='.urlencode($term))->assertOk()->viewData('rows');
+            $this->assertSame(1, $rows->total());
+            $this->assertNotSame($item->id, $rows->first()->id);
+        }
+        $this->get($url.'&page=2')->assertSee('branch='.$branch->id)->assertSee('category='.$item->category_id);
+    }
+
+    public function test_banner_order_and_localized_logos()
+    {
+        $this->staff();
+        $file = fn () => \Illuminate\Http\UploadedFile::fake()->createWithContent('photo.webp', file_get_contents(public_path('brand/mark.webp')));
+        $this->post('/admin/settings', ['logo_ar'=>$file(),'logo_en'=>$file()])->assertSessionHasNoErrors();
+        foreach (['ar','en'] as $language) {
+            $this->get('/?lang='.$language)->assertSee(\App\Models\Setting::getValue('logo_'.$language));
+        }
+        \App\Models\Setting::upsertKey('banner_2','banners/legacy.webp');
+        $url = '/admin/settings/banners';
+        $this->post($url, ['action'=>'add','revision'=>'initial','files'=>[$file(),$file(),$file(),$file()]])->assertSessionHasNoErrors();
+        $paths = \App\Models\Setting::getValue('banners');
+        $this->assertCount(5, $paths);
+        $this->assertSame('banners/legacy.webp',$paths[0]);
+        $change = ['position'=>1,'revision'=>hash('sha256',json_encode($paths))];
+        $this->post($url, $change+['action'=>'up'])->assertSessionHasNoErrors();
+        $this->get('/')->assertSeeInOrder([$paths[1],$paths[0],$paths[2],$paths[3],$paths[4]]);
+        $this->post($url, $change+['action'=>'remove'])->assertSessionHasErrors('position');
     }
 }

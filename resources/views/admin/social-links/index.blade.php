@@ -13,7 +13,7 @@
 <tbody>
 @foreach($rows as $row)
 <tr class="{{ $entry->is($row)?'is-selected':'' }}">
-<td><b>{{ $row->platform }}</b></td><td><a href="{{ $row->url }}" rel="noopener noreferrer" target="_blank">{{ $row->url }} ↗</a></td>
+<td>@include('shared.social-icon',['link'=>$row])</td><td><a href="{{ $row->url }}" rel="noopener noreferrer" target="_blank">{{ $row->url }} ↗</a></td>
 <td>@include('shared.actions')</td>
 </tr>
 @endforeach

@@ -15,9 +15,7 @@ Route::get('storage/{folder}/{file}', \App\PublicUploads::class)
     ->whereIn('folder', ['icons', 'menu', 'logos', 'banners'])
     ->where('file', '[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp|svg)');
 
-foreach (['menu' => '/', 'about' => '/about'] as $name => $path) {
-    Route::get($path, [MenuController::class, 'page'])->name($name);
-}
+Route::get('/', [MenuController::class, 'page'])->name('menu');
 Route::post('api/order', [MenuController::class, 'order'])->middleware('throttle:15,1');
 
 Route::middleware('guest')->controller(AccountController::class)->group(function () {
@@ -37,6 +35,7 @@ Route::middleware('auth')->group(function () {
         Route::middleware('role:content_admin')->group(function () {
             Route::get('settings', 'settings');
             Route::post('settings', 'saveSettings');
+            Route::post('settings/banners', 'banners');
             Route::get('{section}/{id?}', 'catalog')->whereIn('section', array_keys(AdminController::MODELS))->where('id','new|[0-9]+');
             Route::post('{section}/{id?}', 'save')->whereIn('section', array_keys(AdminController::MODELS))->whereNumber('id');
             Route::delete('{section}/{id}', 'delete')->whereIn('section', array_keys(AdminController::MODELS))->whereNumber('id');

@@ -1,3 +1,10 @@
+// Iconify is optional. Keep the local link glyph when offline.
+document.addEventListener('load',event=>{
+    if(event.target.matches?.('.social-icon img'))event.target.parentElement.classList.add('ready');
+},true);
+document.querySelectorAll('.social-icon img').forEach(img=>{
+    if(img.complete && img.naturalWidth)img.parentElement.classList.add('ready');
+});
 (() => {
     const get = selector => document.querySelector(selector);
     const menu = get('.menu-toggle-btn');
@@ -59,7 +66,9 @@
         if(dirty){e.preventDefault();e.returnValue=true;}
     });
     const modal=get('#confirm');
-    document.querySelectorAll('[data-delete]').forEach(form=>form.onsubmit=e=>{
+    document.addEventListener('submit',e=>{
+        const form=e.target;
+        if(!form.matches('[data-delete]'))return;
         e.preventDefault();
         modal.querySelector('p').textContent='Delete “'+form.dataset.delete+'”? This cannot be undone.';
         modal.returnValue='';
@@ -79,24 +88,6 @@
         const update=()=>el.nextElementSibling.textContent=el.value.length+' / '+el.maxLength;
         el.oninput=update;update();
     });
-    function pill() {
-        if(!get('[data-pill]'))return;
-        const image=get('.upload-thumb');
-        const slug=get('[name=slug]').value;
-        const fallback=get('[name=emoji]').value || ({sandwiches:'🥪',drinks:'🥤'})[slug] || '';
-        document.querySelectorAll('[data-pill]').forEach(el=>{
-            el.replaceChildren();
-            if(image.getAttribute('src')!==image.dataset.default){
-                const img=new Image();
-                img.src=image.src;
-                img.alt='';
-                el.append(img);
-            }
-            else el.textContent=fallback;
-            el.append(document.createTextNode(get('[name="name[en]"]').value || 'Category'));
-        });
-    }
-    editor?.addEventListener('input',pill);
     document.querySelectorAll('.upload-box').forEach(box=>{
         const file=box.querySelector('input[type=file]'), flag=box.querySelector('[type=hidden]');
         const image=box.querySelector('img'), saved=image.getAttribute('src');
@@ -124,7 +115,7 @@
             label.textContent=active||draft?'Replace':'Upload';
             remove.hidden=!draft && saved===image.dataset.default;
             remove.textContent=draft?'Discard':active?'Remove':'Undo';
-            pill();
+
         }
         file.onchange=show;
         remove.onclick=()=>{
@@ -133,11 +124,71 @@
             dirty=true;show();
         };
     });
-    pill();
+
     const selected=get('tr.is-selected');
     if(selected && matchMedia('(min-width:901px)').matches){
         selected.scrollIntoView({block:'nearest',behavior:'instant'});
     }
+    get('#banners')?.addEventListener('submit',e=>{
+        if(e.submitter?.value==='remove' && !confirm('Remove this banner?'))e.preventDefault();
+    });
+    const filters=get('#filters');
+    if(filters){
+        const panel=filters.parentElement;
+        const status=filters.querySelector('[role=status]');
+        let timer, controller;
+        function update(page, delay=0){
+            clearTimeout(timer);
+            controller?.abort();
+            const signal=(controller=new AbortController()).signal;
+            const url=new URL(location.href);
+            url.search='';
+            for(const [key,value] of new FormData(filters))if(value)url.searchParams.set(key,value);
+            if(page)url.searchParams.set('page',page);
+            timer=setTimeout(async()=>{
+                try{
+                    status.textContent='Filtering…';
+                    const response=await fetch(url,{signal,cache:'no-store'});
+                    if(!response.ok)throw Error();
+                    const doc=new DOMParser().parseFromString(await response.text(),'text/html');
+                    if(signal.aborted)return;
+                    const fresh=doc.querySelector('#filters');
+                    if(!fresh)throw Error();
+                    filters.querySelector('a')?.remove();
+                    if(fresh.querySelector('a'))filters.prepend(fresh.querySelector('a'));
+                    while(filters.nextSibling)filters.nextSibling.remove();
+                    while(fresh.nextSibling)panel.append(fresh.nextSibling);
+                    const next=doc.querySelector('.catalog-editor');
+                    if(editor && next){
+                        editor.action=next.action;
+                        editor.elements.return_page.value=next.elements.return_page.value;
+                        editor.querySelector('[data-cancel]').href=next.querySelector('[data-cancel]').href;
+                        if(!dirty)editor.elements.category_id.value=next.elements.category_id.value;
+                    }
+                    if(get('.mobile-add'))get('.mobile-add').href=doc.querySelector('.mobile-add').href;
+                    history.replaceState(null,'',response.url);
+                    labels();
+                    status.textContent='';
+                }catch(error){
+                    if(!signal.aborted)status.textContent='Could not update. Reload to retry.';
+                }
+            },delay);
+        }
+        filters.oninput=e=>{if(!e.isComposing)update(null,e.target.type==='search'?200:0);};
+        filters.onsubmit=e=>{e.preventDefault();update();};
+        filters.onreset=e=>{
+            e.preventDefault();
+            filters.querySelectorAll('select,input').forEach(el=>el.value='');
+            update();
+        };
+        panel.addEventListener('click',e=>{
+            const link=e.target.closest('.pager a');
+            if(!link || e.ctrlKey || e.metaKey)return;
+            e.preventDefault();
+            update(new URL(link.href).searchParams.get('page'));
+        });
+    }
+
     if(!get('[data-inbox]'))return;
     const status=get('[data-refresh-state]');
     let busy=false;

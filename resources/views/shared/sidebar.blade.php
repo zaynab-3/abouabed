@@ -1,7 +1,7 @@
 <div class="sidebar-backdrop"></div>
 <aside id="sidebar" class="sidebar" aria-label="Staff navigation">
 <div class="heritage-ribbon"></div>
-<div class="sidebar-brand"><button class="btn btn-sm drawer-close" aria-label="Close navigation">×</button><a class="brand-link" href="{{ route('admin') }}"><img width="148" src="{{ asset('brand/mark.webp') }}" alt="Abu Abed alBayrouti"></a></div>
+<div class="sidebar-brand"><button class="btn btn-sm drawer-close" aria-label="Close navigation">×</button><a class="brand-link" href="{{ route('admin') }}"><img width="148" src="{{ asset('brand/mark.webp') }}" alt="Abu Abed alBeyruti"></a></div>
 <nav class="sidebar-nav">
 @foreach([''=>['dashboard'=>'Dashboard'],'Catalog'=>$catalogAccess?['categories'=>'Categories','items'=>'Items','branches'=>'Branches','settings'=>'Menu settings','social-links'=>'Social links']:[],'Inboxes'=>$inboxAccess?['orders'=>'Orders','messages'=>'Messages']:[]] as $group=>$links)
 @if($group && $links)<div class="nav-section-label">{{ $group }}</div>@endif

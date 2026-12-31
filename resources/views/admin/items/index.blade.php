@@ -2,12 +2,13 @@
 @section('title','Menu Items')
 @section('actions')
 @if($mode==='index')
-<a class="btn btn-primary btn-sm mobile-add" href="{{ url('admin/items/new').'?page='.$rows->currentPage() }}">@include('shared.icon',['icon'=>'plus']) Add item</a>
+<a class="btn btn-primary btn-sm mobile-add" href="{{ url()->query('admin/items/new',$filters+['page'=>$rows->currentPage()]) }}">@include('shared.icon',['icon'=>'plus']) Add item</a>
 @endif
 @endsection
 @section('content')
 <div class="workspace-split catalog">
 <div class="panel {{ $mode==='index'?'':'hide-mobile' }}">
+@include('admin.items.filters')
 @if($rows->count())
 <div class="table-wrap"><table class="data-table responsive items-table"><thead><tr><th>Item</th><th>Category</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead>
 <tbody>
@@ -22,7 +23,7 @@
 @endforeach
 </tbody></table></div>
 @else
-<p class="panel-body muted">No records on this page.</p>
+<p class="panel-body muted">No matching items.</p>
 @endif
 @include('pages')
 </div>

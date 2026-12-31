@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>@yield('title') · Abu Abed alBayrouti</title>
+  <title>@yield('title') · Abu Abed alBeyruti</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -12,8 +12,8 @@
     rel="stylesheet"
   />
 
-  <link rel="stylesheet" href="{{ asset('admin.css').'?v=3' }}">
-<script defer src="{{ asset('admin.js').'?v=4' }}"></script>
+  <link rel="stylesheet" href="{{ asset('admin.css').'?v=13' }}">
+<script defer src="{{ asset('admin.js').'?v=13' }}"></script>
 </head>
 <body>
   <!-- Ambient Layered Canvas (Behind Frosted Glass) -->

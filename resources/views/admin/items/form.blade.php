@@ -1,6 +1,6 @@
 <div class="form-grid" id="editor-details">
 <label class="field"><span class="field-label">Category *</span><select class="select" required name="category_id"><option value="">Select category</option>
-@foreach($categories as $cat)<option value="{{ $cat->id }}" @selected(old('category_id',$entry->category_id)==$cat->id)>{{ $cat->name['en'] }}{{ $cat->active?'':' (inactive)' }}</option>@endforeach
+@foreach($categories as $cat)<option value="{{ $cat->id }}" @selected(old('category_id',$entry->category_id??($filters['category']??null))==$cat->id)>{{ $cat->name['en'] }}{{ $cat->active?'':' (inactive)' }}</option>@endforeach
 </select></label>
 @include('translations',['fields'=>['name','description']])
 <div class="form-row-2">

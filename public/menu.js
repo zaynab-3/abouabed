@@ -1,3 +1,10 @@
+// Iconify is optional. Keep the local link glyph when offline.
+document.addEventListener('load',event=>{
+    if(event.target.matches?.('.social-icon img'))event.target.parentElement.classList.add('ready');
+},true);
+document.querySelectorAll('.social-icon img').forEach(img=>{
+    if(img.complete && img.naturalWidth)img.parentElement.classList.add('ready');
+});
 (() => {
  const find = s => document.querySelector(s);
  const viewer=find('#photo-viewer');
@@ -86,38 +93,6 @@
  };
  }
  bindCart();
- const sheet=find('#heritage');
- if(sheet){
- document.addEventListener('click',e=>{
-   if(e.target.closest('[aria-controls="heritage"]') && sheet?.showModal){
-     e.preventDefault();
-     sheet.showModal();
-     sheet.querySelector('.story').scrollTop=0;
-   }
- });
- sheet.querySelector('button').onclick=()=>sheet.close();
- sheet.onclick=e=>{if(e.target===sheet && e.clientY<sheet.getBoundingClientRect().top)sheet.close();};
- const grip=sheet.querySelector('.grip');
- let start=null, drag=0;
- grip.onpointerdown=e=>{
-   if(e.target.closest('button'))return;
-   grip.setPointerCapture(e.pointerId);
-   start=e.clientY;
-   sheet.style.transition='none';
- };
- grip.onpointermove=e=>{
-   if(start===null)return;
-   drag=Math.max(0,e.clientY-start);
-   sheet.style.transform='translateY('+drag+'px)';
- };
- grip.onpointerup=grip.onpointercancel=e=>{
-   if(start===null)return;
-   sheet.style.transition='';
-   sheet.style.transform='';
-   if(e.type==='pointerup' && drag>95)sheet.close();
-   start=null; drag=0;
- };
- }
  function indicate(){
    const links=[...document.querySelectorAll('.chips a:not([hidden])')];
    if(!links.length)return;
@@ -192,9 +167,6 @@
        if(row)window.scrollBy({top:row.getBoundingClientRect().top-top,behavior:'instant'});
        indicate();
      }
-     const storyTop=find('.story')?.scrollTop;
-     replace('.story');
-     if(storyTop)find('.story').scrollTop=storyTop;
      replace('header');
      replace('footer');
      state.version=doc.body.dataset.version;

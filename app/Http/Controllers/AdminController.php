@@ -53,17 +53,50 @@ class AdminController extends Controller
         if ($section !== 'social-links') {
             $query->orderBy('sort');
         }
+        $filters = request()->validate([
+            'branch' => 'nullable|integer|exists:branches,id',
+            'category' => 'nullable|integer|exists:categories,id',
+            'q' => 'nullable|string|max:140',
+            'state' => 'nullable|in:active,inactive',
+        ]);
+        $filters = array_filter($filters, fn ($value) => $value !== null && $value !== '');
+        $location = isset($filters['branch']) ? Branch::findOrFail($filters['branch']) : null;
+        $atBranch = fn ($items) => $items->available($location->id);
         if ($section === 'items') {
             $query->with('category');
+            if ($location) {
+                $atBranch($query);
+            }
+            if (isset($filters['category'])) {
+                $query->where('category_id', $filters['category']);
+            }
+            if (isset($filters['state'])) {
+                $query->where('active', $filters['state'] === 'active');
+            }
+            if (isset($filters['q'])) {
+                $term = '%'.addcslashes($filters['q'], '\\%_').'%';
+                $query->where(function ($q) use ($term) {
+                    foreach (array_keys(config('menu.languages')) as $language) {
+                        $q->orWhereRaw("LOWER(JSON_UNQUOTE(JSON_EXTRACT(name, '$.$language'))) LIKE ?", [mb_strtolower($term)]);
+                    }
+                });
+            }
         }
         if ($section === 'categories') {
-            $query->withCount('items');
+            if ($location) {
+                $query->whereHas('items', $atBranch)->withCount(['items' => $atBranch]);
+            } else {
+                $query->withCount('items');
+            }
         }
-        $rows = $query->orderBy('id')->paginate(self::PAGE_SIZE);
+        $rows = $query->orderBy('id')->paginate(self::PAGE_SIZE)->appends($filters);
+        if ($rows->currentPage() > $rows->lastPage()) {
+            return redirect()->to(request()->fullUrlWithQuery(['page'=>$rows->lastPage()]));
+        }
         $categories = $section === 'items' ? Category::orderBy('sort')->get() : collect();
         $branches = $section === 'items' ? Branch::all() : collect();
         $enabled = $section === 'branches' && Setting::getValue('whatsapp_enabled',false);
-        return view("admin.$section.$mode", compact('entry','section','rows','categories','branches','enabled','mode'));
+        return view("admin.$section.$mode", compact('filters','location','entry','section','rows','categories','branches','enabled','mode'));
     }
 
     private function translations(array $fields): array
@@ -94,8 +127,8 @@ class AdminController extends Controller
             && $r->file('image') instanceof \Illuminate\Http\UploadedFile
             && strtolower($r->file('image')->getClientOriginalExtension()) === 'svg';
         $rules = match ($section) {
-            'social-links' => ['platform' => 'required|string|max:30', 'url' => 'required|url:http,https|max:255'],
-            'categories' => ['image' => $svg ? 'bail|required|file|max:512' : 'bail|nullable|image|mimes:png,jpg,jpeg,webp|max:512|dimensions:max_width=1024,max_height=1024', 'slug' => ['required', 'alpha_dash:ascii', 'max:60', Rule::unique('categories')->ignore($entry)], 'emoji' => 'nullable|string|max:8'],
+            'social-links' => ['platform' => 'nullable|string|max:30', 'url' => 'required|url:http,https|max:255'],
+            'categories' => ['image' => $svg ? 'bail|required|file|max:512' : 'bail|nullable|image|mimes:png,jpg,jpeg,webp|max:512|dimensions:max_width=1024,max_height=1024', 'emoji' => 'nullable|string|max:8'],
             'branches' => ['phone' => 'nullable|string|max:40', 'whatsapp' => 'nullable|regex:/^961[1-9][0-9]{6,7}$/', 'map' => 'nullable|url:http,https|max:255'] + $this->translations(['address']),
             'items' => ['category_id' => 'required|integer|exists:categories,id', 'price' => 'required|decimal:0,2|min:0|max:99999', 'calories' => 'nullable|integer|min:0|max:99999', 'image' => self::IMAGE, 'hidden' => 'sometimes|array', 'hidden.*' => 'integer|distinct|exists:branches,id'] + $this->translations(['description'])
         };
@@ -103,6 +136,9 @@ class AdminController extends Controller
             $rules += ['sort' => 'required|integer|min:0|max:999999', 'active' => 'required|boolean'] + $this->translations(['name']);
         }
         $data = $r->validate($rules);
+        if ($section === 'social-links') {
+            $data['platform'] = SocialLink::network($data['url']) ?? $data['platform'] ?? 'Website';
+        }
         // An editor must not erase translations hidden by the language configuration.
         foreach (['name', 'description', 'address'] as $field) {
             if (isset($data[$field])) {
@@ -132,6 +168,15 @@ class AdminController extends Controller
         $hidden = $data['hidden'] ?? [];
         unset($data['hidden'],$data['price'],$data['image']);
         DB::transaction(function () use ($entry, $data, $hidden) {
+            if ($entry instanceof Category && (!$entry->exists || $entry->name['en'] !== $data['name']['en'])) {
+                $base = substr(\Illuminate\Support\Str::slug($data['name']['en']), 0, 50) ?: 'category';
+                $slug = $base;
+                $number = 2;
+                while (Category::whereSlug($slug)->when($entry->exists, fn ($q) => $q->whereKeyNot($entry->id))->lockForUpdate()->exists()) {
+                    $slug = $base.'-'.$number++;
+                }
+                $data['slug'] = $slug;
+            }
             $entry->fill($data)->save();
             if ($entry instanceof Item) {
                 $entry->hiddenAt()->sync($hidden);
@@ -151,7 +196,9 @@ class AdminController extends Controller
             $page = min($page, max(1, (int) ceil(self::MODELS[$section]::count() / self::PAGE_SIZE)));
         }
 
-        return redirect("admin/$section".($page > 1 ? "?page=$page" : ''));
+        $params = request()->only(['category','branch','state','q']);
+        if ($page > 1) $params['page'] = $page;
+        return redirect()->to(url()->query("admin/$section", $params));
     }
 
     public function delete(string $section, int $id)
@@ -175,13 +222,13 @@ class AdminController extends Controller
 
     public function saveSettings(Request $r)
     {
-        $fields = $r->validate($this->translations(['about', 'address']) + ['email' => 'nullable|email|max:200', 'phone' => 'nullable|string|max:40', 'logo_en' => self::IMAGE, 'logo_ar' => self::IMAGE,
-            'banner_1' => self::IMAGE, 'banner_2' => self::IMAGE, 'banner_3' => self::IMAGE,
+        $fields = $r->validate($this->translations(['address']) + [
+            'email' => 'nullable|email|max:200', 'phone' => 'nullable|string|max:40',
+            'logo_en' => self::IMAGE, 'logo_ar' => self::IMAGE,
         ]);
-        foreach (['logo_en', 'logo_ar', 'banner_1', 'banner_2', 'banner_3'] as $key) {
+        foreach (['logo_en', 'logo_ar'] as $key) {
             if ($r->hasFile($key)) {
-                $folder = str_starts_with($key, 'banner_') ? 'banners' : 'logos';
-                $fields[$key] = $r->file($key)->store($folder, 'public');
+                $fields[$key] = $r->file($key)->store('logos', 'public');
                 abort_unless($fields[$key], 500);
             } elseif ($r->boolean('remove_'.$key)) {
                 $fields[$key] = null;
@@ -192,7 +239,7 @@ class AdminController extends Controller
         $fields['whatsapp_enabled'] = $r->boolean('whatsapp_enabled');
         DB::transaction(function () use ($fields) {
             foreach ($fields as $key => $value) {
-                if (in_array($key, ['about', 'address'], true)) {
+                if ($key === 'address') {
                     $value += array_diff_key(Setting::getValue($key) ?? [], config('menu.languages'));
                 }
                 Setting::upsertKey($key, $value);
@@ -200,6 +247,47 @@ class AdminController extends Controller
         });
 
         return back()->with('status', 'Saved');
+    }
+
+    public function banners(Request $r)
+    {
+        $data = $r->validate([
+            'action' => 'required|in:add,up,down,remove',
+            'files' => 'required_if:action,add|array',
+            'files.*' => 'required|'.self::IMAGE,
+            'position' => 'required_unless:action,add|integer|min:0',
+            'revision' => 'required|string',
+        ]);
+        $removed = DB::transaction(function () use ($data) {
+            $row = Setting::firstOrCreate(['key'=>'banners'], ['value'=>Setting::banners(Setting::keyed())]);
+            $row = Setting::lockForUpdate()->findOrFail($row->id);
+            $paths = $row->value;
+            $action = $data['action'];
+            $removed = null;
+            if ($action === 'add') {
+                foreach ($data['files'] as $file) {
+                    $path = $file->store('banners', 'public');
+                    abort_unless($path, 500);
+                    $paths[] = $path;
+                }
+            } else {
+                $i = (int) $data['position'];
+                if (!isset($paths[$i]) || $data['revision'] !== hash('sha256', json_encode($paths))) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['position'=>'Banners changed. Review the current order and retry.']);
+                }
+                if ($action === 'remove') {
+                    $removed = array_splice($paths, $i, 1)[0];
+                } else {
+                    $j = $i + ($action === 'up' ? -1 : 1);
+                    abort_unless(isset($paths[$j]), 422);
+                    [$paths[$i], $paths[$j]] = [$paths[$j], $paths[$i]];
+                }
+            }
+            $row->update(['value'=>$paths]);
+            return in_array($removed, $paths, true) ? null : $removed;
+        });
+        if ($removed) Storage::disk('public')->delete($removed);
+        return redirect('admin/settings#banners')->with('status', 'Banners updated');
     }
 
     public function inbox(string $box, ?int $record = null)
