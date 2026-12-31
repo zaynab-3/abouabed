@@ -18,14 +18,14 @@ $brand=$lang==='ar'?'أبو عبد البيروتي':'Abu Abed alBeyruti';
   href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Cairo:wght@400;500;600;700&display=swap"
   rel="stylesheet"
 />
-<link rel="stylesheet" href="{{ asset('brand/menu.css').'?v=13' }}">
+<link rel="stylesheet" href="{{ asset('brand/menu.css').'?v=14' }}">
 </head>
 <body id="top" data-version="{{ $version }}" data-version-url="{{ url('storage/menu-version.txt') }}" data-page-revision="{{ $revision }}">
 <div class="app-shell">
 <div class="heritage-ribbon" aria-hidden="true"></div>
 <header>
 <a class="home" href="#top" aria-label="{{ $brand }}">
-<img src="{{ $logo ? asset('storage/'.$logo) : asset('brand/mark.webp?v=13') }}" alt="{{ $brand }}">
+<img src="{{ $logo ? asset('storage/'.$logo) : asset('brand/mark.webp?v=14') }}" alt="{{ $brand }}">
 </a>
 <nav class="languages" aria-label="{{ $lang==='ar'?'اللغة':'Language' }}">
 @foreach(config('menu.languages') as $key=>$name)
@@ -123,10 +123,8 @@ foreach($cat->items as $entry){
 </form>
 @else</div>@endif
 
-<dialog id="photo-viewer" aria-labelledby="photo-title">
-<div class="photo-bar"><b id="photo-title"></b>
-<button type="button" autofocus aria-label="{{ ['en'=>'Close','ar'=>'إغلاق','fr'=>'Fermer'][$lang] ?? 'Close' }}">×</button></div>
-<img alt="">
+<dialog id="photo-viewer" aria-label="{{ $lang==='ar'?'صورة المنتج':'Product photo' }}">
+<button type="button" autofocus aria-label="{{ ['en'=>'Close','ar'=>'إغلاق','fr'=>'Fermer'][$lang] ?? 'Close' }}"><img alt=""></button>
 </dialog>
 @endif
 </main>
@@ -143,6 +141,6 @@ foreach($cat->items as $entry){
 <p class="copyright">© {{ date('Y') }} {{ $lang==='ar'?'أبو عبد البيروتي':'Abu Abed alBeyruti' }}</p>
 </footer>
 </div>
-<script defer src="{{ asset('menu.js').'?v=13' }}"></script>
+<script defer src="{{ asset('menu.js').'?v=14' }}"></script>
 </body>
 </html>

@@ -22,7 +22,7 @@ document.querySelectorAll('.social-icon img').forEach(img=>{
      if(!img)return;
      full.src=img.currentSrc || img.src;
      full.alt=img.alt;
-     find('#photo-title').textContent=img.alt;
+     viewer.setAttribute('aria-label',img.alt);
      viewer.showModal();
    });
    viewer.querySelector('button').onclick=()=>viewer.close();

@@ -634,60 +634,34 @@ dialog::backdrop {
   }
 }
 
-/* Photo Lightbox */
+/* One independent photo per bread. Reserve the column only within a mixed group. */
+.languages a { min-height:44px }
+.product-group { --photo-size:104px; --row-gap:15px; padding:24px 0 }
+.product-group h3 { font-size:19px; margin-bottom:16px }
+.product-group article.menu-row { gap:var(--row-gap); min-height:30px }
+.product-group article.menu-row + article.menu-row { margin-top:18px }
+.product-group article img.photo { width:var(--photo-size); height:var(--photo-size); border:0; border-radius:8px }
+.product-group .variant { font-weight:500 }
+.product-group article.menu-row bdi { font-size:16px }
+.single-product { padding:14px 0 }
+.has-variants:has(.item-photo) article:not(:has(.item-photo)) {
+  padding-inline-start:calc(var(--photo-size) + var(--row-gap));
+}
+@media(max-width:360px){
+  .product-group { --photo-size:88px; --row-gap:10px }
+  .columns { padding-inline:16px }
+}
+
+/* Image-only viewer. Native dialog handles Escape and restores focus. */
 #photo-viewer {
-  inset: 0;
-  margin: auto;
-  width: fit-content;
-  max-width: 92vw;
-  max-height: 90dvh;
-  border: 1px solid var(--hairline);
-  border-radius: 18px;
-  background-color: var(--ivory);
-  box-shadow: 0 20px 60px rgba(44, 42, 37, 0.22);
-  animation: none;
+  inset:0; margin:auto; width:fit-content; max-width:min(90vw,480px);
+  max-height:90dvh; padding:0; border:0; border-radius:12px;
+  background:transparent; animation:none; box-shadow:none;
 }
-
-#photo-viewer::backdrop {
-  background: rgba(44, 42, 37, 0.65);
-}
-
-#photo-viewer img {
-  display: block;
-  width: min(92vw, 760px);
-  max-height: 74dvh;
-  object-fit: contain;
-  background-color: var(--cream);
-  min-height: 0;
-}
-
-.photo-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 10px 8px 18px;
-  color: var(--oxblood);
-  border-bottom: 1px solid var(--hairline);
-}
-
-#photo-title {
-  font-size: 14px;
-  font-weight: 600;
-  max-height: 3em;
-  overflow: auto;
-  overflow-wrap: anywhere;
-}
-
-.photo-bar button {
-  border: 0;
-  background: transparent;
-  color: var(--stone);
-  font-size: 26px;
-  width: 40px;
-  height: 40px;
-  flex: none;
-}
+#photo-viewer::backdrop { background:#0009 }
+#photo-viewer button { background:none; padding:0; border:0; cursor:zoom-out; display:block }
+#photo-viewer button:focus-visible { outline:2px solid var(--cream); outline-offset:-4px }
+#photo-viewer img { display:block; width:min(90vw,480px); height:auto; max-height:90dvh; object-fit:contain }
 
 /* =========================================================
    SIGNATURE FOOTER
@@ -748,3 +722,15 @@ footer .copyright {
 .social-icon>*{grid-area:1/1;width:22px;height:22px}
 .social-icon img,.social-icon.ready svg{visibility:hidden}
 .social-icon.ready img{visibility:visible}
+
+/* Brand book, page 11. Keep the watermark below the content. */
+.app-shell { isolation:isolate }
+.app-shell::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background:url(tarboush.png) center top / 164px auto repeat;
+  opacity:.05;
+}
